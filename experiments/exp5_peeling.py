@@ -77,5 +77,5 @@ ax.set_title(f'Peeling the onion: 6.74B model, reference configuration ({N} chip
 ax.legend(fontsize=7.5, ncol=6, loc='upper right', frameon=False)
 ax.grid(axis='y', alpha=.3)
 plt.tight_layout()
-plt.savefig(os.path.join(FIGDIR, 'fig04_peeling.png'), dpi=150)
+plt.savefig(os.path.join(FIGDIR, 'fig04_peeling.pdf'))
 print("\n-> fig04_peeling.png")

@@ -62,7 +62,7 @@ def main():
     ax.legend(fontsize=7.5, loc='upper left', frameon=False)
     ax.grid(alpha=.3, which='both')
     plt.tight_layout()
-    plt.savefig(os.path.join(FIGDIR, 'fig07_levers.png'), dpi=150)
+    plt.savefig(os.path.join(FIGDIR, 'fig07_levers.pdf'))
     print("-> fig07_levers.png")
 
     # 表

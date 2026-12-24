@@ -50,7 +50,7 @@ ax.legend(fontsize=8, ncol=5)
 ax.set_yscale('log')
 ax.set_ylim(30, 1e5)
 plt.tight_layout()
-plt.savefig(os.path.join(FIGDIR, 'fig01_budget.png'), dpi=150)
+plt.savefig(os.path.join(FIGDIR, 'fig01_budget.pdf'))
 
 print(f"{'P':>9}" + "".join(f"{l:>10}" for l in labels) + f"{'total%':>10}")
 for P, v in zip(Ps, mat):

@@ -1,6 +1,7 @@
 \documentclass[conference]{IEEEtran}
 \usepackage{graphicx}
 \usepackage{amsmath}
+\usepackage{booktabs}
 \usepackage{amssymb}
 \usepackage{textcomp}
 \usepackage{hyperref}
@@ -409,7 +410,7 @@ margin. The weights alone are 23\%.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig01_budget.png}
+\includegraphics[width=\columnwidth]{fig01_budget.pdf}
 \caption{Training memory budget decomposition for eleven model sizes at the reference configuration (576 chips, Full + Adam, best layout): stacked requirement in per cent of per-chip capacity by term (W, G, O, A, Buf), log scale. Dashed line: 100\% of capacity.}
 \label{fig:budget}
 \end{figure}
@@ -444,7 +445,7 @@ match the taxonomy exactly:
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig02_taxonomy.png}
+\includegraphics[width=\columnwidth]{fig02_taxonomy.pdf}
 \caption{Per-term reduction factors for sixteen technique configurations at 6.74B, relative to the baseline (below 1 means reduced).}
 \label{fig:taxonomy}
 \end{figure}
@@ -455,9 +456,9 @@ match the taxonomy exactly:
 \label{tab:taxonomy}
 \small
 \begin{tabular}{lll}
-\hline
+\toprule
 Technique & Term attacked & Factor \\
-\hline
+\midrule
 LoRA r16 (r8/r32) & G, O, Buf & 0.006 (0.003/0.012) \\
 Adapter & G, O, Buf & 0.005 \\
 BitFit / Prefix & G, O, Buf & $\approx$0 \\
@@ -469,7 +470,7 @@ ZeRO-2 & G, O, Buf & 0.50 \\
 ZeRO-3 & W, G, O, Buf & 0.50 \\
 Recomputation & A & 35$\times$ smaller \\
 Microbatch & A (inflight) & up to $m\times$ \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 \hypertarget{c.-single-technique-ceilings-fig.-3}{%
@@ -488,7 +489,7 @@ configuration.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig03_techniques.png}
+\includegraphics[width=\columnwidth]{fig03_techniques.pdf}
 \caption{Memory-saving techniques at the reference configuration (576 chips, batch 2M, T=2048): largest trainable model for each of 18 technique configurations.}
 \label{fig:techniques}
 \end{figure}
@@ -507,7 +508,7 @@ W}, which no amount of optimizer-state work can reduce.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig04_peeling.png}
+\includegraphics[width=\columnwidth]{fig04_peeling.pdf}
 \caption{Peeling the onion: memory budget of a 6.74B model (576 chips, m=488) as the dominant term is replaced at each step; bars stacked by term, dashed line = 231 MB on-chip capacity.}
 \label{fig:peeling}
 \end{figure}
@@ -540,7 +541,7 @@ a microbatch underfills the array.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig05_pareto.png}
+\includegraphics[width=\columnwidth]{fig05_pareto.pdf}
 \caption{Memory--time Pareto front: 850 feasible (layout, microbatch) configurations for 1.74B LoRA at 1024 chips and the 15 Pareto-optimal points; x = peak memory per chip, y = step time.}
 \label{fig:pareto}
 \end{figure}
@@ -563,21 +564,21 @@ comparable with the from-scratch (full-parameter) numbers.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig06_phase.png}
+\includegraphics[width=\textwidth]{fig06_phase.pdf}
 \caption{Phase diagram: chips required to fit one training step for four sequence lengths, four training modes and eleven model sizes; colour = log10 of minimum chips, $\times$ = infeasible; dashed contour = 576-chip reference.}
 \label{fig:phase}
 \end{figure*}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig07_levers.png}
+\includegraphics[width=\columnwidth]{fig07_levers.pdf}
 \caption{Three levers: minimum chips to fit one training step versus model parameters, from the naive setting (m=8, full bf16) through microbatch scheduling, + LoRA r16, and + int8 weights.}
 \label{fig:levers}
 \end{figure}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig08_boundary.png}
+\includegraphics[width=\textwidth]{fig08_boundary.pdf}
 \caption{Minimum chips versus model parameters for seven technique stacks (batch 2M, T=2048, microbatch optimised); dotted line = 576-chip reference configuration.}
 \label{fig:boundary}
 \end{figure*}
@@ -617,26 +618,26 @@ falls to 1.16$\times$, at 38\% to 1.02$\times$, and the crossover is at MFU = 37
 \label{tab:cost}
 \small
 \begin{tabular}{lrrr}
-\hline
+\toprule
 Per dollar & TSP-class & H100 & H100/TSP \\
-\hline
+\midrule
 \$ / GB on-chip memory & 18,964 & 547 & 0.03 \\
 \$ / TFLOP bf16 & 11.9 & 44.2 & 3.72 \\
 \$ / TFLOP (MFU 43\%) & 11.9 & 102.9 & 8.65 \\
 \$ / W & 10.9 & 62.5 & 5.71 \\
-\hline
+\bottomrule
 \end{tabular}
 
 \smallskip
 \begin{tabular}{lrrr}
-\hline
+\toprule
 Model / technique & Accel.\ cost & H100 cost & Ratio \\
-\hline
+\midrule
 6.74B Full+ZeRO-3 & \$2.68M & \$87.5k & 30.6$\times$ \\
 6.74B LoRA+Z3+int8 & \$175k & \$43.75k & 4.0$\times$ \\
 65.28B Full+ZeRO-3 & \$24.99M & \$743.75k & 33.6$\times$ \\
 65.28B LoRA+Z3+int8 & \$1.40M & \$43.75k & 32.0$\times$ \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 \hypertarget{j.-sensitivity-table-iii}{%
@@ -657,7 +658,7 @@ activations scale with them; LoRA rank (4--32) moves it between 88 and
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig09_mfu.png}
+\includegraphics[width=\columnwidth]{fig09_mfu.pdf}
 \caption{Step-time ratio (accelerator / H100) for 6.74B LoRA+ZeRO-3 at 576 chips as a function of achieved H100 MFU. Shaded: 38--43\% MFU of Llama-3 405B pre-training; dotted line: crossover at 37.2\%.}
 \label{fig:mfu}
 \end{figure}
@@ -668,9 +669,9 @@ activations scale with them; LoRA rank (4--32) moves it between 88 and
 \label{tab:sens}
 \small
 \begin{tabular}{lll}
-\hline
+\toprule
 Assumption & Range & Effect \\
-\hline
+\midrule
 TP\_MAX & 4 / 8 / 16 & ceiling 1.00/1.74/3.10B \\
 Link bandwidth & $\times$0.5 / $\times$2 & comm 8.9\% / 2.2\% \\
 Util.\ threshold & 160 / 640 & comm 4.4\% / 2.8\% \\
@@ -682,7 +683,7 @@ Batch & 0.5M / 8M & chips 88 / 304 \\
 Sequence length & 512 / 8192 & chips 88 / 304 \\
 LoRA rank & 4--32 & chips 88--96 \\
 H$'$/H & 2.0--4.0 & ceiling 54.2--86.4B \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 \hypertarget{k.-equivalence-and-reproducibility}{%
@@ -704,9 +705,9 @@ and their outcomes.
 \label{tab:hyp}
 \small
 \begin{tabular}{p{0.5cm}p{4.9cm}l}
-\hline
+\toprule
 \# & Hypothesis & Outcome \\
-\hline
+\midrule
 H1 & Optimizer state $\ge$ 70\% of memory & Partial (56\%) \\
 H2 & Optimizer-state techniques $\ge$3$\times$ & No (1.60$\times$) \\
 H3 & ZeRO-3 breaks the absolute ceiling & Yes \\
@@ -715,7 +716,7 @@ H5 & PEFT differences driven by $f$ & Partly (saturates) \\
 H6 & Floor is activation or comm. & No (frozen W) \\
 H7 & Techniques are not independent & Yes (substitutes) \\
 H8 & Cost is comm./compute, not launch & Yes \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 \hypertarget{design-implications}{%
@@ -744,9 +745,9 @@ immediately knows its required SRAM capacity.
 \label{tab:inverse}
 \small
 \begin{tabular}{llrr}
-\hline
+\toprule
 Model & Technique & N=576 & N=100 \\
-\hline
+\midrule
 1.74B & Full+Adam & 189.8 & 384.2 \\
 1.74B & Full+ZeRO-3 & 60.8 & 358.4 \\
 6.74B & Full+Adam & 560.0 & 1451.9 \\
@@ -756,7 +757,7 @@ Model & Technique & N=576 & N=100 \\
 6.74B & LoRA+Z3+int8 & 13.9 & 83.3 \\
 65.28B & Full+ZeRO-3 & 2271.5 & 13191.2 \\
 65.28B & LoRA+Z3+int8 & 124.3 & 745.5 \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 \hypertarget{b.-how-much-can-compiler-scheduling-recover}{%
@@ -911,9 +912,9 @@ third-party system-level estimates.
 \label{tab:hw}
 \footnotesize
 \begin{tabular}{llll}
-\hline
+\toprule
  & TSP-class & H100 & Prov. \\
-\hline
+\midrule
 On-chip memory & 220 MiB & 80 GB & A \\
 Memory bandwidth & 55 TiB/s & 3.35 TB/s & A \\
 bf16 compute & 368 TFLOPS & 989 TFLOPS & A \\
@@ -921,7 +922,7 @@ Link bandwidth & 1.15 TB/s & 900 GB/s & A \\
 Power & 400 W & 700 W & A \\
 Die & 725 mm$^2$ & 814 mm$^2$ & A \\
 Price & \$4,375 & \$43,750 & A \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 
@@ -931,9 +932,9 @@ Price & \$4,375 & \$43,750 & A \\
 \label{tab:c}
 \small
 \begin{tabular}{lll}
-\hline
+\toprule
 Choice & Value & Sweep \\
-\hline
+\midrule
 TP\_MAX & 8 & 4, 16 \\
 Microbatch list & 8--976 & -- \\
 Weight reads per step & 3 & 2, 4 \\
@@ -945,7 +946,7 @@ Sequence length & 2048 & 512, 8192 \\
 LoRA rank & 16 & 4--32 \\
 Model shape H$'$/H & 2.69 & 2.0--4.0 \\
 Achieved MFU (H100) & 1.0 & 0.38--0.43 \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 
@@ -969,30 +970,30 @@ the same configuration produce bitwise-identical weights. The sensitivity sweep 
 the full pipeline for each C-level assumption (Table III).
 
 \begin{thebibliography}{99}
-\bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," ISCA, 2020.
-\bibitem{ref2} A. Abts et al., "The Virtuous Cycles of Determinism: Programming Groq's Tensor Streaming Processor," FPGA, 2022.
-\bibitem{ref3} "Answer Fast: Accelerating BERT on the Tensor Streaming Processor," ASAP, 2022. arXiv:2206.11062.
-\bibitem{ref4} "The xPU-athalon: Quantifying the Competition of AI Acceleration," arXiv:2604.10852.
-\bibitem{ref5} "DASH: Deterministic Attention Scheduling for High-throughput Reproducible LLM Training," arXiv:2601.21824.
-\bibitem{ref6} "RepDL: Bit-level Reproducible Deep Learning Training and Inference," arXiv:2510.09180.
-\bibitem{ref7} "CertiSum: Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts," arXiv:2611.21584.
-\bibitem{ref8} S. Rajbhandari et al., "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models," SC, 2020. arXiv:1910.02054.
-\bibitem{ref9} E. J. Hu et al., "LoRA: Low-Rank Adaptation of Large Language Models," ICLR, 2022. arXiv:2106.09685.
-\bibitem{ref10} T. Chen et al., "Training Deep Nets with Sublinear Memory Cost," arXiv:1604.06174, 2016.
-\bibitem{ref11} V. Korthikanti et al., "Reducing Activation Recomputation in Large Transformer Models," MLSys, 2023. arXiv:2205.05198.
-\bibitem{ref12} "Benchmarking the Performance of Large Language Models on the Cerebras Wafer Scale Engine," arXiv:2409.00287.
+\bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020.
+\bibitem{ref2} A. Abts et al., "The Virtuous Cycles of Determinism: Programming Groq's Tensor Streaming Processor," in Proc. FPGA, 2022.
+\bibitem{ref3} I. Ahmed et al., "Answer Fast: Accelerating BERT on the Tensor Streaming Processor," in Proc. IEEE ASAP, 2022. arXiv:2206.11062.
+\bibitem{ref4} A. Golden, C.-J. Wu, G.-Y. Wei, and D. Brooks, "The xPU-athalon: Quantifying the Competition of AI Acceleration," arXiv:2604.10852, 2026.
+\bibitem{ref5} X. Qiang, H. Chen, S. Sun, J. Leng, X. Liu, and M. Guo, "DASH: Deterministic Attention Scheduling for High-throughput Reproducible LLM Training," arXiv:2601.21824, 2026.
+\bibitem{ref6} P. Xie, X. Zhang, and S. Chen, "RepDL: Bit-level Reproducible Deep Learning Training and Inference," arXiv:2510.09180, 2025.
+\bibitem{ref7} S. Rhyner, Y. Gao, S. de Lasa, S. Durvasula, and N. Vijaykumar, "CertiSum: Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts," arXiv:2611.21584, 2026.
+\bibitem{ref8} S. Rajbhandari, J. Rasley, O. Ruwase, and Y. He, "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models," in Proc. SC, 2020. arXiv:1910.02054.
+\bibitem{ref9} E. J. Hu et al., "LoRA: Low-Rank Adaptation of Large Language Models," in Proc. ICLR, 2022. arXiv:2106.09685.
+\bibitem{ref10} T. Chen, B. Xu, C. Zhang, and C. Guestrin, "Training Deep Nets with Sublinear Memory Cost," arXiv:1604.06174, 2016.
+\bibitem{ref11} V. A. Korthikanti et al., "Reducing Activation Recomputation in Large Transformer Models," in Proc. MLSys, 2023. arXiv:2205.05198.
+\bibitem{ref12} Z. Zhang, D. Parikh, Y. Zhang, and V. Prasanna, "Benchmarking the Performance of Large Language Models on the Cerebras Wafer Scale Engine," arXiv:2409.00287, 2024.
 \bibitem{ref13} Graphcore, "Introducing 2nd Generation IPU Systems for AI at Scale."
-\bibitem{ref14} "AI Hardware Accelerators for Large Language Models: Architectures and the Memory Wall," arXiv:2608.28048.
-\bibitem{ref15} Llama 3 Team, "The Llama 3 Herd of Models," arXiv:2407.21783.
-\bibitem{ref16} W. X. Zhao et al., "A Survey of Large Language Models," arXiv:2303.18223.
-\bibitem{ref17} "TauLang: A Language and Compiler for Space-Time Programming on Statically Scheduled Accelerators," arXiv:2611.06079.
-\bibitem{ref18} "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel," arXiv:2304.11277.
-\bibitem{ref19} N. Houlsby et al., "Parameter-Efficient Transfer Learning for NLP," ICML, 2019.
-\bibitem{ref20} "Tempo: Accelerating Transformer-Based Model Training through Memory Footprint Reduction," arXiv:2210.10246.
-\bibitem{ref21} "Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications," arXiv:2408.05148.
-\bibitem{ref22} "Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch," arXiv:2511.17826.
-\bibitem{ref23} "TSPP: tensor stream partition for wafer-scale chips," arXiv:2512.14256.
-\bibitem{ref24} "Hecaton: Training Large Language Models with Scalable Chiplet Systems," arXiv:2407.05784.
-\bibitem{ref25} "Timeloop: A Systematic Approach to DNN Accelerator Evaluation," ISPASS, 2019.
+\bibitem{ref14} S. Patel and R. Singh, "AI Hardware Accelerators for Large Language Models: Architectures and the Memory Wall," arXiv:2608.28048, 2026.
+\bibitem{ref15} Llama 3 Team, "The Llama 3 Herd of Models," arXiv:2407.21783, 2024.
+\bibitem{ref16} W. X. Zhao et al., "A Survey of Large Language Models," arXiv:2303.18223, 2023.
+\bibitem{ref17} X. Yang et al., "TauLang: A Language and Compiler for Space-Time Programming on Statically Scheduled Accelerators," arXiv:2611.06079, 2026.
+\bibitem{ref18} Y. Zhao et al., "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel," arXiv:2304.11277, 2023.
+\bibitem{ref19} N. Houlsby et al., "Parameter-Efficient Transfer Learning for NLP," in Proc. ICML, 2019.
+\bibitem{ref20} M. Andoorveedu, Z. Zhu, B. Zheng, and G. Pekhimenko, "Tempo: Accelerating Transformer-Based Model Training through Memory Footprint Reduction," arXiv:2210.10246, 2022.
+\bibitem{ref21} S. Shanmugavelu et al., "Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications," arXiv:2408.05148, 2024.
+\bibitem{ref22} Z. Zhang et al., "Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch," arXiv:2511.17826, 2025.
+\bibitem{ref23} H. Wang et al., "TEMP: A Memory Efficient Physical-aware Tensor Partition-Mapping Framework on Wafer-scale Chips," arXiv:2512.14256, 2025.
+\bibitem{ref24} Z. Huang, S. Fan, C. Tang, X. Lin, S. Deng, and Y. Liu, "Hecaton: Training Large Language Models with Scalable Chiplet Systems," arXiv:2407.05784, 2024.
+\bibitem{ref25} A. Parashar et al., "Timeloop: A Systematic Approach to DNN Accelerator Evaluation," in Proc. IEEE ISPASS, 2019.
 \end{thebibliography}
 \end{document}

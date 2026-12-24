@@ -63,5 +63,5 @@ for i in range(mat.shape[0]):
 ax.set_title('E2: per-term reduction factor (relative to baseline; <1 = reduced)', fontsize=9)
 plt.colorbar(im, ax=ax, label='log10(factor)')
 plt.tight_layout()
-plt.savefig(os.path.join(FIGDIR, 'fig02_taxonomy.png'), dpi=150)
+plt.savefig(os.path.join(FIGDIR, 'fig02_taxonomy.pdf'))
 print("\n-> fig02_taxonomy.png")

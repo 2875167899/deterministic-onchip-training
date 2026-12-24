@@ -49,5 +49,5 @@ ax.set_title('E6: memory-time Pareto front (1.74B, 1024 chips, LoRA r16, batch 2
 ax.legend(fontsize=8)
 ax.grid(alpha=.3)
 plt.tight_layout()
-plt.savefig(os.path.join(FIGDIR, 'fig05_pareto.png'), dpi=150)
+plt.savefig(os.path.join(FIGDIR, 'fig05_pareto.pdf'))
 print("\n-> fig05_pareto.png")

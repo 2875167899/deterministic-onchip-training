@@ -61,7 +61,7 @@ ax.set_title(f'E7: corrected training boundary (batch {B/1e6:.0f}M, T={T}, micro
 ax.legend(fontsize=7, loc='upper left')
 ax.grid(alpha=.3, which='both')
 plt.tight_layout()
-plt.savefig(os.path.join(FIGDIR, 'fig08_boundary.png'), dpi=150)
+plt.savefig(os.path.join(FIGDIR, 'fig08_boundary.pdf'))
 print("\n-> fig08_boundary.png")
 
 # 576 颗下最高能训多大

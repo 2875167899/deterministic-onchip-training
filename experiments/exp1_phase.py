@@ -84,7 +84,7 @@ def main():
                  f'red dashed contour = 576 chips, i.e. the chip count Groq uses '
                  f'to *serve* Llama-2-70B for inference',
                  fontsize=11, linespacing=1.5)
-    plt.savefig(os.path.join(FIGDIR, 'fig06_phase.png'), dpi=150, bbox_inches='tight')
+    plt.savefig(os.path.join(FIGDIR, 'fig06_phase.pdf'), bbox_inches='tight')
     print("-> fig06_phase.png")
 
     # 表格

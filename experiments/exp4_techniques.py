@@ -77,7 +77,7 @@ def main():
         ax.text(v*1.05, i, f'{v:.2f}B', va='center', fontsize=7.5)
     ax.grid(axis='x', alpha=.3)
     plt.tight_layout()
-    plt.savefig(os.path.join(FIGDIR, 'fig03_techniques.png'), dpi=150)
+    plt.savefig(os.path.join(FIGDIR, 'fig03_techniques.pdf'))
     print("\n-> fig03_techniques.png")
 
 if __name__ == '__main__':

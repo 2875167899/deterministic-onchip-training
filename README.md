@@ -16,7 +16,7 @@ about convergence or accuracy.
 ```
 model/         the resource-accounting model + self-checks
 experiments/   scripts that produce every figure and table of the paper
-figures/       output figures, named by the paper's figure number (fig01…fig09)
+figures/       vector figures (PDF), named by the paper's figure number (fig01…fig09)
 paper/         paper.tex, paper.pdf, IEEEtran.cls
 docs/          working notes (Chinese)
 run_all.sh     re-run validation and all experiments
