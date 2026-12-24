@@ -88,3 +88,8 @@ cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (in
   fig1_phase … fig9_mfu map onto fig06_phase … fig09_mfu; see the table above.)
 - `docs/` contains the Chinese working notes: outline, tables, captions, references,
   literature survey, and the design/experiment documents.
+
+## License
+
+- Code and figures: **MIT** (see `LICENSE`).
+- The paper text (`paper/`): **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
