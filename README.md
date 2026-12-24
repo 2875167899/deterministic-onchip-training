@@ -1,0 +1,90 @@
+# Resource Accounting and Design-Space Analysis for Training on Deterministic On-Chip Accelerators
+
+Artifact for the mini-project paper of the same title:
+
+> **Resource Accounting and Design-Space Analysis for Training on Deterministic On-Chip Accelerators**
+> `paper/paper.pdf` (10 pages, IEEE double-column, IEEEtran)
+
+The work quantifies the **training resource requirements** of a class of deterministic
+on-chip accelerators — no caches, no hardware arbitration, compile-time static
+scheduling, no off-chip DRAM — and characterizes the design space around them. It is an
+**analytic resource-accounting study**: it does not train a model and makes no claim
+about convergence or accuracy.
+
+## Repository layout
+
+```
+model/         the resource-accounting model + self-checks
+experiments/   scripts that produce every figure and table of the paper
+figures/       output figures, named by the paper's figure number (fig01…fig09)
+paper/         paper.tex, paper.pdf, IEEEtran.cls
+docs/          working notes (Chinese)
+run_all.sh     re-run validation and all experiments
+```
+
+## The model
+
+| file | what it does |
+|---|---|
+| `model/modelcfg.py` | 11 dense decoder-only Transformer configurations, 0.08B–65.28B: `P = L(4H² + 3HH′) + 2VH`; LoRA/BitFit/Prefix/Adapter trainable fractions |
+| `model/resmodel.py` | the resource model: per-chip memory `W + G + O + A + Buf`, compute time, interconnect time (TP/PP/DP/ZeRO), energy; layout (`stages × tp × dp`) and microbatch search; `chips_needed()` |
+| `model/gpu.py` | H100 baseline hardware parameters (same model applied) |
+| `model/validate.py` | three self-checks: layout invariants, hand-computed terms, reconciliation with a published 576-chip deployment (1.8%) |
+
+## Reproducing
+
+Requirements: Python ≥ 3.8, `numpy`, `matplotlib` (no hardware access).
+
+```bash
+python3 model/validate.py     # three self-checks
+bash run_all.sh               # re-run all experiments (rewrites figures/)
+```
+
+The paper:
+
+```bash
+cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (included)
+```
+
+## Experiment → paper artifact
+
+| script | paper artefact |
+|---|---|
+| `exp16_budget.py` | Fig. 1 — memory budget decomposition (11 model sizes) |
+| `exp17_taxonomy.py` | Fig. 2 / Table I — technique taxonomy (per-term reduction factors) |
+| `exp4_techniques.py` | Fig. 3 — 18 technique configurations at the reference configuration |
+| `exp5_peeling.py` | Fig. 4 — peeling the onion (bottleneck migrates O → G → W) |
+| `exp7b_pareto.py` | Fig. 5 — memory–time Pareto front |
+| `exp1_phase.py` | Fig. 6 — phase diagram (T × mode × model size) |
+| `exp3_levers.py` | Fig. 7 — three levers |
+| `exp8_boundary.py` | Fig. 8 — minimum chips vs parameter count |
+| `exp20_mfu.py` | Fig. 9 — step-time ratio vs achieved H100 MFU |
+| `exp6_interaction.py`, `exp6b_termwise.py` | §V-E — techniques are substitutable within a term, additive across terms |
+| `exp11_gpu_baseline.py`, `exp13_normalization.py` | Table II — GPU baseline, per-dollar normalization |
+| `exp15_sensitivity.py` | Table III — C-level assumption sensitivity |
+| `exp18_design_inverse.py` | Table V — per-chip SRAM needed for a target model |
+| `exp12_gpu_ceiling.py`, `exp14_energy.py`, `exp19_compiler_headroom.py`, `exp21_cost_boundary.py` | supporting computations for §V–VI |
+| `exp9_equivalence.py` | §V-K — recomputation gives bit-identical gradients; runs are bitwise reproducible |
+
+## Headline numbers
+
+- Full-parameter training with Adam needs **16 bytes/parameter** (2 weights + 2 gradients +
+  12 optimizer), 8× the inference storage; optimizer state is ~56% of the budget.
+- At the reference configuration (576 chips, batch 2M, T=2048): **1.74B** with
+  full-parameter Adam, **6.74B** with ZeRO-3 + Adafactor, **65.3B** with LoRA fine-tuning.
+- Techniques are **substitutable within one budget term, additive across terms**
+  (term-wise prediction error 7.5% vs 25.7% for a multiplicative model).
+- Cost-normalized: per dollar the accelerator gives **3.7× more bf16 FLOPs** (8.7× at the
+  measured H100 MFU of 38–43%) but **34.7× less on-chip memory**.
+- Compiler scheduling can recover at most about a third of the memory budget
+  (activations, buffers, gradients).
+- The model reconciles with a published 576-chip inference deployment to **1.8%**.
+
+## Notes
+
+- Every constant is labelled (A) published specification, (B) derived formula, or
+  (C) modelling choice; all C-level choices are swept in Table III.
+- `figures/` files are named by the paper's figure number. (Earlier working names
+  fig1_phase … fig9_mfu map onto fig06_phase … fig09_mfu; see the table above.)
+- `docs/` contains the Chinese working notes: outline, tables, captions, references,
+  literature survey, and the design/experiment documents.
