@@ -96,3 +96,8 @@ def main():
         print(line)
 
 
+    np.save(os.path.join(FIGDIR, 'phase_grid.npy'), grid)
+    return grid
+
+if __name__ == "__main__":
+    main()
