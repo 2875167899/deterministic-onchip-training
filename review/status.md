@@ -32,7 +32,7 @@
 | N12 | Minor | 图内残留 E1/E2 标题 | Accepted | Fixed | | |
 | N13 | Minor | 论文缺仓库/复现入口 | Accepted | Fixed | | |
 | N14 | Minor | "on-chip memory" vs HBM 用词 | Accepted | Fixed | | |
-| N15 | Minor | a_tok 公式引 [16] 是否应引 [11] | Verify | Open | | |
+| N15 | Minor | a_tok 公式引 [16] 是否应引 [11] | Accepted | Fixed | | |
 | N16 | Minor | 35× vs 34.1× | Accepted | Fixed | | |
 | N17 | Minor | 正文 TSPP 应为 TEMP | Accepted | Fixed | | |
 | N18 | Minor | "measured" 实为 modelled | Accepted | Fixed | | |

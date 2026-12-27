@@ -29,14 +29,14 @@ run_all.sh     re-run validation and all experiments
 | `model/modelcfg.py` | 11 dense decoder-only Transformer configurations, 0.08B–65.28B: `P = L(4H² + 3HH′) + 2VH`; LoRA/BitFit/Prefix/Adapter trainable fractions |
 | `model/resmodel.py` | the resource model: per-chip memory `W + G + O + A + Buf`, compute time, interconnect time (TP/PP/DP/ZeRO), energy; layout (`stages × tp × dp`) and microbatch search; `chips_needed()` |
 | `model/gpu.py` | H100 baseline hardware parameters (same model applied) |
-| `model/validate.py` | three self-checks: layout invariants, hand-computed terms, reconciliation with a published 576-chip deployment (1.8%) |
+| `model/validate.py` | two self-checks: layout invariants and hand-computed terms |
 
 ## Reproducing
 
-Requirements: Python ≥ 3.8, `numpy`, `matplotlib` (no hardware access).
+Requirements: Python ≥ 3.10 (tested on 3.10 and 3.12), `numpy`, `matplotlib` (no hardware access). See `requirements.txt`.
 
 ```bash
-python3 model/validate.py     # three self-checks
+python3 model/validate.py     # two self-checks
 bash run_all.sh               # re-run all experiments (rewrites figures/)
 ```
 
@@ -63,22 +63,22 @@ cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (in
 | `exp11_gpu_baseline.py`, `exp13_normalization.py` | Table II — GPU baseline, per-dollar normalization |
 | `exp15_sensitivity.py` | Table III — C-level assumption sensitivity |
 | `exp18_design_inverse.py` | Table V — per-chip SRAM needed for a target model |
-| `exp12_gpu_ceiling.py`, `exp14_energy.py`, `exp19_compiler_headroom.py`, `exp21_cost_boundary.py` | supporting computations for §V–VI |
+| `exp14_energy.py`, `exp19_compiler_headroom.py`, `exp21_cost_boundary.py` | supporting computations for §V–VI |
 | `exp9_equivalence.py` | §V-K — recomputation gives bit-identical gradients; runs are bitwise reproducible |
 
 ## Headline numbers
 
 - Full-parameter training with Adam needs **16 bytes/parameter** (2 weights + 2 gradients +
-  12 optimizer), 8× the inference storage; optimizer state is ~56% of the budget.
-- At the reference configuration (576 chips, batch 2M, T=2048): **1.74B** with
-  full-parameter Adam, **6.74B** with ZeRO-3 + Adafactor, **65.3B** with LoRA fine-tuning.
+  12 optimizer), 8× the inference storage; optimizer state is ~58% of the budget.
+- At the illustrative setting (1024 chips, batch 2M, T=2048): **1.74B** with
+  full-parameter Adam, **13.0B** with ZeRO-3 + Adafactor, **65.3B** with LoRA + ZeRO-3.
 - Techniques are **substitutable within one budget term, additive across terms**
-  (term-wise prediction error 7.5% vs 25.7% for a multiplicative model).
-- Cost-normalized: per dollar the accelerator gives **3.7× more bf16 FLOPs** (8.7× at the
-  measured H100 MFU of 38–43%) but **34.7× less on-chip memory**.
+  (term-wise prediction error 7.9% vs 29.0% for a multiplicative model).
+- Cost-normalized: per dollar the accelerator gives **1.9× more FP16 FLOPs** (4.4× at the
+  measured H100 MFU of 38–43%) but **34.7× less memory**.
 - Compiler scheduling can recover at most about a third of the memory budget
   (activations, buffers, gradients).
-- The model reconciles with a published 576-chip inference deployment to **1.8%**.
+- The model is checked by internal consistency tests only; it has no external training deployment to validate against.
 
 ## Notes
 

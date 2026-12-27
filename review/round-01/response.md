@@ -236,3 +236,22 @@ N 是模型的自由参数；1024 是 **illustrative slice**，不是 benchmark/
 compute-bound 区间内 $T_{step}\propto 1/N$，而 $N\cdot p\cdot T_{step}$ 基本恒定
 （6.74B LoRA+ZeRO-3：N=256→4096 时 2329→146 ms，乘积恒为 5.96e5 chip·ms）。
 即 **N 买的是延迟，不是每美元吞吐**；N 真正决定的是可行性下限 N_min（Figs.1/6）。
+
+---
+
+## 9. R1 收尾（N15 / M8 / M6）
+
+- **N15**：查实 `a_tok = 20H + 6H' + 2TN_h` 出自 Korthikanti et al. 的 activation-memory 分析
+  （MLSys 2023），**不是** Zhao et al. 的 LLM survey；正文该处引用已 [24]→[11]。
+- **M8 补全**：
+  - [1] ISCA 2020 pp.145–158, DOI 10.1109/ISCA45697.2020.00023
+  - [2] 作者更正为 **S. Singh**（原误写 A. Abts et al.），p.153, DOI 10.1145/3490422.3510453
+  - [8] SC 2020 pp.1–16；[17] ICML 2019 pp.2790–2799；[23] ISPASS 2019 pp.304–315
+  - [13] Graphcore: 补 2020 + URL
+  - [19] 6 位作者列全；[25] 作者 “Llama Team, AI@Meta”；arXiv 条目补 DOI
+  - 仍缺：[3] ASAP / [11] MLSys 的页码（会议本身无/未查到）——保持。
+- **M6**：README “Python ≥ 3.10 (tested 3.10/3.12)”；新增 `requirements.txt`（numpy, matplotlib）；
+  README 里 576、1.8%、3.7×/8.7×、56%、exp12 等旧数字/条目已清理。
+- **M5**：Limitations 改为 “did not train a decoder model (the equivalence check in §V-K uses a two-layer MLP)”。
+
+（以上都随本次 commit 推送。）

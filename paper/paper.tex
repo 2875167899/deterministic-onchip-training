@@ -251,7 +251,7 @@ flight, and $a_{\mathrm{tok}}$ the activation bytes per token per layer.
 Under full recomputation only the layer input is kept,
 $a_{\mathrm{tok}}=2H$; without recomputation we use
 $a_{\mathrm{tok}}=20H+6H'+2TN_h$ (H' the FFN
-width, N\_h the number of heads) [24], plus the vocabulary logits
+width, N\_h the number of heads) [11], plus the vocabulary logits
 term $4V$ when the loss is not chunked. A configuration fits if
 $M\le S_{\mathrm{mem}}$.
 
@@ -874,7 +874,8 @@ models.
 
 \textbf{Scope.} The model is a resource account. It makes no claim about
 convergence, accuracy, or optimisation quality, and we did not train a
-model. What we do verify is that the transformations we model leave the
+decoder model (the equivalence check in Section V-K uses a two-layer MLP).
+What we do verify is that the transformations we model leave the
 arithmetic unchanged --- recomputation reproduces gradients bit-exactly,
 and two runs of a configuration are bitwise identical --- but that is a
 statement about what the transformations do, not about learning.
@@ -1032,30 +1033,30 @@ the same configuration produce bitwise-identical weights. The sensitivity sweep 
 the full pipeline for each C-level assumption (Table III).
 
 \begin{thebibliography}{99}
-\bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020.
+\bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020, pp. 145--158, doi:10.1109/ISCA45697.2020.00023.
 \bibitem{ref2} A. Abts et al., "The Virtuous Cycles of Determinism: Programming Groq's Tensor Streaming Processor," in Proc. FPGA, 2022.
 \bibitem{ref3} I. Ahmed et al., "Answer Fast: Accelerating BERT on the Tensor Streaming Processor," in Proc. IEEE ASAP, 2022. arXiv:2206.11062, doi:10.48550/arXiv.2206.11062.
 \bibitem{ref4} A. Golden, C.-J. Wu, G.-Y. Wei, and D. Brooks, "The xPU-athalon: Quantifying the Competition of AI Acceleration," arXiv:2604.10852, 2026, doi:10.48550/arXiv.2604.10852.
 \bibitem{ref5} X. Qiang, H. Chen, S. Sun, J. Leng, X. Liu, and M. Guo, "DASH: Deterministic Attention Scheduling for High-throughput Reproducible LLM Training," arXiv:2601.21824, 2026, doi:10.48550/arXiv.2601.21824.
 \bibitem{ref6} P. Xie, X. Zhang, and S. Chen, "RepDL: Bit-level Reproducible Deep Learning Training and Inference," arXiv:2510.09180, 2025, doi:10.48550/arXiv.2510.09180.
 \bibitem{ref7} S. Rhyner, Y. Gao, S. de Lasa, S. Durvasula, and N. Vijaykumar, "CertiSum: Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts," arXiv:2611.21584, 2026, doi:10.48550/arXiv.2611.21584.
-\bibitem{ref8} S. Rajbhandari, J. Rasley, O. Ruwase, and Y. He, "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models," in Proc. SC, 2020. arXiv:1910.02054, doi:10.48550/arXiv.1910.02054.
+\bibitem{ref8} S. Rajbhandari, J. Rasley, O. Ruwase, and Y. He, "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models," in Proc. SC, 2020, pp. 1--16. arXiv:1910.02054, doi:10.48550/arXiv.1910.02054.
 \bibitem{ref9} E. J. Hu et al., "LoRA: Low-Rank Adaptation of Large Language Models," in Proc. ICLR, 2022. arXiv:2106.09685, doi:10.48550/arXiv.2106.09685.
 \bibitem{ref10} T. Chen, B. Xu, C. Zhang, and C. Guestrin, "Training Deep Nets with Sublinear Memory Cost," arXiv:1604.06174, 2016, doi:10.48550/arXiv.1604.06174.
 \bibitem{ref11} V. A. Korthikanti et al., "Reducing Activation Recomputation in Large Transformer Models," in Proc. MLSys, 2023. arXiv:2205.05198, doi:10.48550/arXiv.2205.05198.
 \bibitem{ref12} Z. Zhang, D. Parikh, Y. Zhang, and V. Prasanna, "Benchmarking the Performance of Large Language Models on the Cerebras Wafer Scale Engine," arXiv:2409.00287, 2024, doi:10.48550/arXiv.2409.00287.
-\bibitem{ref13} Graphcore, "Introducing 2nd Generation IPU Systems for AI at Scale."
+\bibitem{ref13} Graphcore, "Introducing 2nd Generation IPU Systems for AI at Scale," 2020. [Online]. Available: https://www.graphcore.ai/posts/introducing-second-generation-ipu-systems-for-ai-at-scale
 \bibitem{ref14} S. Patel and R. Singh, "AI Hardware Accelerators for Large Language Models: Architectures and the Memory Wall," arXiv:2608.28048, 2026, doi:10.48550/arXiv.2608.28048.
 \bibitem{ref15} X. Yang et al., "TauLang: A Language and Compiler for Space-Time Programming on Statically Scheduled Accelerators," arXiv:2611.06079, 2026, doi:10.48550/arXiv.2611.06079.
 \bibitem{ref16} Y. Zhao et al., "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel," arXiv:2304.11277, 2023, doi:10.48550/arXiv.2304.11277.
-\bibitem{ref17} N. Houlsby et al., "Parameter-Efficient Transfer Learning for NLP," in Proc. ICML, 2019.
+\bibitem{ref17} N. Houlsby et al., "Parameter-Efficient Transfer Learning for NLP," in Proc. ICML, 2019, pp. 2790--2799.
 \bibitem{ref18} M. Andoorveedu, Z. Zhu, B. Zheng, and G. Pekhimenko, "Tempo: Accelerating Transformer-Based Model Training through Memory Footprint Reduction," arXiv:2210.10246, 2022, doi:10.48550/arXiv.2210.10246.
-\bibitem{ref19} S. Shanmugavelu et al., "Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications," arXiv:2408.05148, 2024, doi:10.48550/arXiv.2408.05148.
+\bibitem{ref19} S. Shanmugavelu, M. Taillefumier, C. Culver, O. Hernandez, M. Coletti, and A. Sedova, "Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications," arXiv:2408.05148, 2024, doi:10.48550/arXiv.2408.05148.
 \bibitem{ref20} Z. Zhang et al., "Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch," arXiv:2511.17826, 2025, doi:10.48550/arXiv.2511.17826.
 \bibitem{ref21} H. Wang et al., "TEMP: A Memory Efficient Physical-aware Tensor Partition-Mapping Framework on Wafer-scale Chips," arXiv:2512.14256, 2025, doi:10.48550/arXiv.2512.14256.
 \bibitem{ref22} Z. Huang, S. Fan, C. Tang, X. Lin, S. Deng, and Y. Liu, "Hecaton: Training Large Language Models with Scalable Chiplet Systems," arXiv:2407.05784, 2024, doi:10.48550/arXiv.2407.05784.
-\bibitem{ref23} A. Parashar et al., "Timeloop: A Systematic Approach to DNN Accelerator Evaluation," in Proc. IEEE ISPASS, 2019.
+\bibitem{ref23} A. Parashar et al., "Timeloop: A Systematic Approach to DNN Accelerator Evaluation," in Proc. IEEE ISPASS, 2019, pp. 304--315.
 \bibitem{ref24} W. X. Zhao et al., "A Survey of Large Language Models," arXiv:2303.18223, 2023, doi:10.48550/arXiv.2303.18223.
-\bibitem{ref25} Llama 3 Team, "The Llama 3 Herd of Models," arXiv:2407.21783, 2024, doi:10.48550/arXiv.2407.21783.
+\bibitem{ref25} Llama Team, AI@Meta, "The Llama 3 Herd of Models," arXiv:2407.21783, 2024, doi:10.48550/arXiv.2407.21783.
 \end{thebibliography}
 \end{document}
