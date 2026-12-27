@@ -59,6 +59,7 @@ cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (in
 | `exp3_levers.py` | Fig. 7 — three levers |
 | `exp8_boundary.py` | Fig. 8 — minimum chips vs parameter count |
 | `exp20_mfu.py` | Fig. 9 — step-time ratio vs achieved H100 MFU |
+| `exp22_n_cost.py` | Fig. 10 — chip count vs step time and cost-proxy |
 | `exp6_interaction.py`, `exp6b_termwise.py` | §V-E — techniques are substitutable within a term, additive across terms |
 | `exp11_gpu_baseline.py`, `exp13_normalization.py` | Table II — GPU baseline, per-dollar normalization |
 | `exp15_sensitivity.py` | Table III — C-level assumption sensitivity |

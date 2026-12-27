@@ -261,3 +261,11 @@ compute-bound 区间内 $T_{step}\propto 1/N$，而 $N\cdot p\cdot T_{step}$ 基
 ## 10. 意义（so what）补写
 
 §I 贡献前新增一段 “Why this matters”：把可执行的问题（哪些 model/tech/chip-count 组合可用、每芯片 SRAM 需求、编译器可回收哪些项）讲清楚；明确可兼容的工作点是 small models / fine-tuning，以及要补的缺口（per-dollar SRAM 或更小的训练状态）。
+
+---
+
+## 11. 新增 Fig. 10
+
+页数限制取消后补：`exp22_n_cost.py` → `figures/fig10_ncost.pdf`，放在 §VI-C 芯片数段落旁。
+左：log-log T_step vs N（1/N 参考线）；右：N_u·T_step 与每步能量（常数）。
+caption 自明。
