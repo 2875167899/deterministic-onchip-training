@@ -197,11 +197,11 @@ ALCF 写 **750 TOPS INT8 / 188 TFLOPS FP16 @ 900 MHz**。
 - **N1-N18**：除 N15 待核、M8 部分外均已改（keywords、Table VII 引用、per-area、MFU 不对称说明、
   tok_rep 定义、图上 E 标签去除、仓库 URL、TSPP→TEMP、35→34× 等）。
 
-### 7.2 未完成（R2 前说明）
+### 7.2 当时尚未完成（**已在 §9 收尾完成**；保留记录）
 
-- **N15**：a_tok 公式出自 [11] 还是 [16]，尚未核对（状态保持 Verify）。
-- **M8 部分**：会议条目的卷/期/页尚未补（arXiv DOI 已补）；[13] 年份/URL 待补。
-- requirements.txt / README Python 版本：M6 的剩余部分。
+- **N15**：a_tok 公式出自 [11] 还是 [16]，尚未核对（状态保持 Verify）。→ §9 已核并改
+- **M8 部分**：会议条目的卷/期/页尚未补（arXiv DOI 已补）；[13] 年份/URL 待补。→ §9 已补大部分（[1][2][8][17][23] pages、[13] 年+URL 等）；仍缺 [3]/[11] 页码
+- requirements.txt / README Python 版本：M6 的剩余部分。→ §9 已补
 
 ### 7.3 数字变化（因为 M9/M2/N=1024）
 

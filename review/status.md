@@ -2,7 +2,7 @@
 
 - 更新：2026-12-27（R1 回应后）
 - 总计：**29 条编号意见** = Blocker 2 · Major 9 · Minor 18
-- 决定：**Accepted 26 · Partially accepted 2 · Verify 1**；另 1 条无编号建议 Declined
+- 决定：**Accepted 27 · Partially accepted 2**；另 1 条无编号建议 Declined。**29/29 已 Fixed**
 - 状态：`Open` → `Accepted`/`Declined` → `Fixed (commit)` → `Verified (R2)`
 
 | ID | 级别 | 摘要 | R1 决定 | 状态 | 修复 commit | R2 复核 |
