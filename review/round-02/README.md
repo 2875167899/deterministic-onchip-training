@@ -1,5 +1,14 @@
 # Round 2 审阅说明（给合作者）
 
+## 角色
+
+- **修稿人（作者）**：赵星宇（Zhao Xingyu，GitHub **@2875167899**）—— 负责修改论文 / 代码 / 图。
+- **审稿人（合作者、共同作者）**：姚林希（Yao Linxi）—— **只提意见**。
+
+**硬规则：审稿人只提意见，不许修改任何其他文件夹。**
+除 `review/round-02/reviewer/` 外，`paper/`、`model/`、`experiments/`、`figures/`、`docs/`、
+`README.md` 等一律不许改。
+
 - **审阅快照**：commit `62f12cf`（2026-12-27；此后只有 `review/` 文档改动）
 - **审阅对象**：`paper/paper.tex`、`paper/paper.pdf`、`model/`、`experiments/`、`figures/`
 - **你要做三件事**：
@@ -7,7 +16,7 @@
   2. **B. 成稿质量审查**（新增维度，见 §3；这是本轮新增的重点）
   3. **C. 提新问题**（ID 从 `M10` / `N19` 续，见 §5）
 - **页数：不限**（老师已取消页数限制，多了少了都可以）——**不要**再把“是否 10 页/6 页”当问题；只需检查排版有没有实际溢出。
-- 规则同 R1：**不要改** `paper/model/experiments/figures/docs`；产出都写 `review/round-02/reviewer/`。
+- 规则同 R1：**审稿人只写意见**，只写 `review/round-02/reviewer/`；不改任何其它文件。
 
 ---
 

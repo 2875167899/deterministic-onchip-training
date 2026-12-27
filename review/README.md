@@ -1,5 +1,13 @@
 # 审阅流程（Review process）
 
+## 角色
+
+- **修稿人（作者）**：赵星宇（Zhao Xingyu，GitHub **@2875167899**）—— 负责修改论文 / 代码 / 图。
+- **审稿人（合作者、共同作者）**：姚林希（Yao Linxi）—— **只提意见**。
+
+**硬规则：审稿人只提意见，不许修改任何其他文件夹**（`paper/`、`model/`、`experiments/`、
+`figures/`、`docs/`、`README.md` 等一律不许动）；唯一可写的是 `review/round-NN/reviewer/`。
+
 本目录记录「外部审阅 ↔ 作者回应」的多轮过程（计划 3 轮）。
 
 ## 目录结构
