@@ -5,11 +5,11 @@ FIGDIR = os.path.join(_HERE, '..', 'figures')
 os.makedirs(FIGDIR, exist_ok=True)
 """
 E5 · 技术交互：A+B 是不是等于 A 的收益 × B 的收益？
-固定模型 6.74B、576 颗芯片、批 2M、T=2048、m=488，布局固定为基线的最省内存布局
+固定模型 6.74B、1024 颗芯片、批 2M、T=2048、m=488，布局固定为基线的最省内存布局
 """
 import modelcfg, resmodel
 
-B, T, N, M = 2e6, 2048, 576, 488
+B, T, N, M = 2e6, 2048, 1024, 488
 c = modelcfg.configs()[7]
 
 

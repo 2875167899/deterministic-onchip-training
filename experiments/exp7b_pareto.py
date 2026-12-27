@@ -44,7 +44,7 @@ for p in front[::max(1,len(front)//6)]:
                 textcoords='offset points', xytext=(6,6), fontsize=7)
 ax.set_xlabel('Peak memory per chip (% of 231 MB)', fontsize=10)
 ax.set_ylabel('Step time (ms)', fontsize=10)
-ax.set_title('E6: memory-time Pareto front (1.74B, 1024 chips, LoRA r16, batch 2M, T=2048)',
+ax.set_title('Memory-time Pareto front (1.74B, 1024 chips, LoRA r16, batch 2M, T=2048)',
              fontsize=10)
 ax.legend(fontsize=8)
 ax.grid(alpha=.3)

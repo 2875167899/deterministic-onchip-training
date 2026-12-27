@@ -51,25 +51,25 @@ for nm, mode, opt, shard in PACKAGES:
 
 print()
 print("="*92)
-print("③ 576 颗/张 芯片下的最大可训模型（表内 0.08–65B）")
+print("③ 1024 颗/张 芯片下的最大可训模型（表内 0.08–65B）")
 print("="*92)
 print(f"{'技术组合':<26}{'LPU 最大':>14}{'H100 最大':>14}")
 print("-"*56)
 for nm, mode, opt, shard in PACKAGES:
-    mxl = max([cc['P']/1e9 for cc in cfgs if chips(cc, mode, opt, shard, LPU) <= 576], default=0)
-    mxg = max([cc['P']/1e9 for cc in cfgs if chips(cc, mode, opt, shard, GPU) <= 576], default=0)
+    mxl = max([cc['P']/1e9 for cc in cfgs if chips(cc, mode, opt, shard, LPU) <= 1024], default=0)
+    mxg = max([cc['P']/1e9 for cc in cfgs if chips(cc, mode, opt, shard, GPU) <= 1024], default=0)
     print(f"{nm:<26}{f'{mxl:.2f}B':>14}{f'{mxg:.2f}B':>14}"
           + ("  ← GPU 全表都装得下" if mxg >= 65 else ""))
 
 print()
 print("="*92)
-print("④ 同样 576 颗/张，训练同一个 6.74B 模型的单步时间")
+print("④ 同样 1024 颗/张，训练同一个 6.74B 模型的单步时间")
 print("="*92)
 print(f"{'技术组合':<26}{'LPU (ms)':>12}{'H100 (ms)':>12}{'倍数':>10}")
 print("-"*62)
 for nm, mode, opt, shard in PACKAGES:
-    rl = resmodel.best(c674, mode, 576, B, T, optimizer=opt, shard=shard, hw=LPU)
-    rg = resmodel.best(c674, mode, 576, B, T, optimizer=opt, shard=shard, hw=GPU)
+    rl = resmodel.best(c674, mode, 1024, B, T, optimizer=opt, shard=shard, hw=LPU)
+    rg = resmodel.best(c674, mode, 1024, B, T, optimizer=opt, shard=shard, hw=GPU)
     if rl is None or rg is None:
         print(f"{nm:<26}{'—':>12}{'—':>12}{'—':>10}")
         continue

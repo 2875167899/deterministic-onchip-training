@@ -5,14 +5,14 @@ FIGDIR = os.path.join(_HERE, '..', 'figures')
 os.makedirs(FIGDIR, exist_ok=True)
 """
 E3 · 把所有省内存技术拉平比较
-给定 576 颗芯片，每种技术能训到多大模型？（上下界用法反向：固定芯片看最大模型）
+给定 1024 颗芯片，每种技术能训到多大模型？（上下界用法反向：固定芯片看最大模型）
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 
-B, T, N = 2e6, 2048, 576
+B, T, N = 2e6, 2048, 1024
 cfgs = modelcfg.configs()
 
 # (label, mode, optimizer, shard)
@@ -53,7 +53,7 @@ def max_model(mode, opt, shard):
 
 def main():
     print("="*88)
-    print(f"E3 · 参考配置 {N} 颗（Groq 部署规模）下，每种技术能训到多大？（批 2M, T=2048）")
+    print(f"E3 · {N} 颗芯片下，每种技术能训到多大？（批 2M, T=2048）")
     print("="*88)
     results = []
     for label, mode, opt, shard in TECHS:
@@ -71,7 +71,7 @@ def main():
     ax.set_yticklabels([r[0] for r in results], fontsize=8.5)
     ax.set_xscale('log')
     ax.set_xlabel('Largest trainable model (B params)', fontsize=10)
-    ax.set_title(f'Memory-saving techniques at a reference configuration ({N} chips, batch {B/1e6:.0f}M, T={T})',
+    ax.set_title(f'Memory-saving techniques at {N} chips (batch {B/1e6:.0f}M, T={T})',
                  fontsize=10)
     for i, v in enumerate(vals):
         ax.text(v*1.05, i, f'{v:.2f}B', va='center', fontsize=7.5)

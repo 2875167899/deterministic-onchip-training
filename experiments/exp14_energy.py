@@ -11,7 +11,7 @@ E_step = N × P_chip × T_step
           E_step = macs × (P_chip / mac_per_s)  → 只取决于「每 FLOP 能耗」
 
 功耗口径：
-   LPU   400 W/颗（系统级，SemiAnalysis：230 kW / 576 颗）
+   LPU   400 W/颗（系统级，SemiAnalysis 拆解估算）
    H100  700 W（GPU TDP）；系统级 1250 W（10 kW / 8 卡）
 """
 import modelcfg, resmodel, gpu

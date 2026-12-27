@@ -10,10 +10,10 @@ E10 · 敏感性分析：所有 C 级假设逐项扫
   tp_max / 链路带宽 / 阵列利用率阈值 / 权重读次数 / 通信缓冲倍数 /
   ZeRO-3 all-gather 倍数 / reduce-scatter 系数 / 批大小 / 序列长
 输出三个关键指标：
-  ① 576 颗下 Full+Adam 能训多大
-  ② 576 颗下 LoRA+ZeRO-3+int8 能训多大（天花板）
+  ① 1024 颗下 Full+Adam 能训多大
+  ② 1024 颗下 LoRA+ZeRO-3+int8 能训多大（天花板）
   ③ 6.74B LoRA 需要多少颗
-  ④ 6.74B LoRA 在 576 颗时的通信占比
+  ④ 6.74B LoRA 在 1024 颗时的通信占比
 """
 import modelcfg, resmodel
 
@@ -40,13 +40,13 @@ def evaluate(ov):
     B, T, tp = ov['B'], ov['T'], ov['tp_max']
     mx_full = max([c['P'] for c in CF
                    if resmodel.chips_needed(c, 'full_fp16', T, None, True, B, tp,
-                                            'adam_fp32', 'none', hw=hw) <= 576], default=0) / 1e9
+                                            'adam_fp32', 'none', hw=hw) <= 1024], default=0) / 1e9
     mx_best = max([c['P'] for c in CF
                    if resmodel.chips_needed(c, 'lora16_int8', T, None, True, B, tp,
-                                            'adam_fp32', 'zero3', hw=hw) <= 576], default=0) / 1e9
+                                            'adam_fp32', 'zero3', hw=hw) <= 1024], default=0) / 1e9
     n_lora = resmodel.chips_needed(C7, 'lora16_fp16', T, None, True, B, tp,
                                    'adam_fp32', 'none', hw=hw)
-    r = resmodel.best(C7, 'lora16_fp16', 576, B, T, tp_max=tp,
+    r = resmodel.best(C7, 'lora16_fp16', 1024, B, T, tp_max=tp,
                       optimizer='adam_fp32', shard='zero3', hw=hw)
     comm = (r['T_comm'] / r['T_step'] * 100) if r else float('nan')
     return mx_full, mx_best, n_lora, comm

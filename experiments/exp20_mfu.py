@@ -12,11 +12,11 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import modelcfg, resmodel, gpu
 
-B, T, N = 2e6, 2048, 576
+B, T, N = 2e6, 2048, 1024
 c = [x for x in modelcfg.configs() if abs(x['P']/1e9 - 6.74) < 0.01][0]
 
 print("="*78)
-print("E13 · 6.74B LoRA+ZeRO-3, 576 颗：步时随 H100 MFU")
+print("E13 · 6.74B LoRA+ZeRO-3, 1024 颗：步时随 H100 MFU")
 print("="*78)
 print(f"{'H100 MFU':>10}{'H100 ms':>10}{'LPU ms':>10}{'GPU 快':>10}")
 rl = resmodel.best(c, 'lora16_fp16', N, B, T, optimizer='adam_fp32', shard='zero3')
@@ -40,7 +40,7 @@ ax.axvspan(0.38, 0.43, color='orange', alpha=.25, label='Llama 3 405B MFU (38–
 ax.axvline(0.372, color='r', ls=':', lw=1.2, label='crossover 0.372')
 ax.set_xlabel('H100 achieved MFU (fraction of bf16 peak)', fontsize=10)
 ax.set_ylabel('LPU step time / H100 step time  (>1 = GPU faster)', fontsize=10)
-ax.set_title('E13: speed ratio vs H100 achieved utilization', fontsize=10)
+ax.set_title('Speed ratio vs H100 achieved utilization', fontsize=10)
 ax.legend(fontsize=8)
 ax.grid(alpha=.3)
 plt.tight_layout()

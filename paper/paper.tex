@@ -20,20 +20,23 @@ This paper presents a resource-accounting model for training on this class of
 accelerators. Per-chip training memory is decomposed into weights, gradients, optimizer
 state, activations, and communication buffers, and combined with compute, interconnect,
 and energy models; the model is parameterized by device capacity, parallelism, optimizer,
-precision, and trainable fraction, and it reproduces a published 576-chip inference
-deployment to 1.8%. Sweeping eleven dense model configurations (0.08B–65.3B parameters),
-five families of memory-saving techniques, and a three-dimensional parallel layout, we
-find that (i) optimizer state dominates the training memory budget (about 56% for a
-6.74B model), (ii) techniques are substitutable within one budget term but additive
-across terms — term-wise prediction has 7.5% mean error versus 25.7% for a multiplicative
-model — and (iii) at the reference configuration the largest trainable model is 1.74B
-with full-parameter Adam and 6.74B with ZeRO-3 plus Adafactor, while LoRA fine-tuning
-reaches 65.3B. Since chip count is a deployment parameter rather than a boundary, we
-re-express the comparison in cost: per dollar the accelerator offers 3.7$\times$ more bf16
-FLOPs but 34.7$\times$ less on-chip memory than an H100. We close with per-chip SRAM
-requirements for target model sizes and an upper bound on what compiler scheduling can
-recover. Our claims are about resource feasibility, not convergence.
+precision, and trainable fraction. It is checked by internal consistency tests only;
+we do not compare it against any external training deployment. Sweeping eleven dense
+model configurations (0.08B–65.3B parameters), five families of memory-saving techniques,
+and a three-dimensional parallel layout, we find that (i) optimizer state dominates the
+training memory budget (about 58\% for a 6.74B model), (ii) techniques are substitutable
+within one budget term but additive across terms — term-wise prediction has 7.9\% mean
+error versus 29.0\% for a multiplicative model — and (iii) a given chip budget supports a
+largest trainable model that grows from 1.74B with full-parameter Adam to 65.3B with
+LoRA and ZeRO-3. Comparing on cost rather than chip count, per dollar the accelerator
+offers 1.9$\times$ more FP16 FLOPs but 34.7$\times$ less on-chip memory than an H100. We
+close with per-chip SRAM requirements for target model sizes and an upper bound on what
+compiler scheduling can recover. Our claims are about resource feasibility, not
+convergence.
 \end{abstract}
+\begin{IEEEkeywords}
+deterministic accelerators, training memory, resource modeling, distributed training, on-chip SRAM
+\end{IEEEkeywords}
 \hypertarget{introduction}{%
 \section{INTRODUCTION}\label{introduction}}
 
@@ -76,14 +79,14 @@ architecture, and use it to characterize the design space. The model
 decomposes per-chip training memory into five terms --- weights W,
 gradients G, optimizer state O, activations A, and communication buffers
 Buf --- each divided by the sharding factor of the chosen parallel
-layout (N = pipeline stages $\times$ tensor-parallel width $\times$ data-parallel
-width); it adds models of compute time, interconnect time, and energy,
+layout (pipeline stages $\times$ tensor-parallel width $\times$ data-parallel
+width $\le N$); it adds models of compute time, interconnect time, and energy,
 and is parameterized by hardware (SRAM capacity, MACs, link bandwidth,
 chip count), compiler (parallel layout, microbatch, recomputation), and
-algorithm (optimizer, precision, trainable fraction). A single published
-deployment --- the 576-chip configuration Groq uses to serve a 70B model
---- is used only as a calibration point: the model predicts 566 chips, a
-1.8\% discrepancy.
+algorithm (optimizer, precision, trainable fraction). The model is
+checked by internal consistency tests (layout invariants and
+hand-computed terms); it has no external training deployment to validate
+against.
 
 Scope is stated up front. The model accounts for resources; it makes no
 claim about convergence, accuracy, or optimization quality. The
@@ -99,33 +102,33 @@ This paper makes four contributions.
 \item
   \textbf{A resource-accounting model.} It decomposes training memory
   into five terms, combines them with compute, interconnect and energy
-  models, and reproduces a published deployment to 1.8\%. All
-  assumptions are separated into documented levels and swept in a
-  sensitivity analysis.
+  models, and is checked by internal consistency tests (layout
+  invariants and hand-computed terms); we use no external training
+  deployment. All assumptions are separated into documented levels and
+  swept in a sensitivity analysis.
 \item
   \textbf{A taxonomy and composition law for memory-saving techniques.}
   Five families of techniques are characterized by the single budget
   term each attacks. We show that techniques on the same term are
   substitutable, whereas techniques on different terms compose
-  additively --- not multiplicatively: term-wise prediction has 7.5\%
-  mean error against 25.7\% for a multiplicative model.
+  additively --- not multiplicatively: term-wise prediction has 7.9\%
+  mean error against 29.0\% for a multiplicative model.
 \item
-  \textbf{Characterization of the training boundary.} At the reference
-  configuration (576 chips, batch 2M tokens, T = 2048) the largest
-  trainable dense model is 1.74B with full-parameter Adam and 6.74B with
-  ZeRO-3 and Adafactor; LoRA fine-tuning reaches 65.3B. We show that an
-  ``absolute ceiling'' exists only when parameter sharding is
-  disallowed, and that its removal converts capacity into a chip-count
-  question.
+  \textbf{Characterization of the training boundary.} At a fixed chip
+  count (batch 2M tokens, T = 2048) the largest trainable dense model is
+  1.74B with full-parameter Adam, 13.0B with ZeRO-3 and Adafactor, and
+  65.3B with LoRA plus ZeRO-3. We show that an ``absolute ceiling'' exists
+  only when parameter sharding is disallowed, and that its removal
+  converts capacity into a chip-count question.
 \item
   \textbf{A cost-normalized comparison and design implications.} Because
   chip count is a deployment parameter rather than a boundary, we
   normalize by cost, per-watt and per-area: per dollar, the accelerator
-  offers 3.7$\times$ more bf16 FLOPs but 34.7$\times$ less on-chip memory than an
+  offers 1.9$\times$ more FP16 FLOPs but 34.7$\times$ less memory than an
   H100. We then invert the model to obtain the per-chip SRAM required
   for a target model, and bound what compiler scheduling can recover: at
   most about a third of the memory budget (activations, buffers and
-  gradients, 34\% at 6.74B), which moves a 6.74B full-parameter job from
+  gradients, 32\% at 6.74B), which moves a 6.74B full-parameter job from
   612 to 480 chips.
 \end{enumerate}
 
@@ -144,18 +147,18 @@ operation, with no caches, no hardware arbitration and no dynamic
 scheduler [1]. Following work describes the programming model and
 the ``virtuous cycles of determinism'' of this architecture [2], and
 demonstrates its use for inference: BERT on the TSP [3]. TauLang
-[17] proposes a kernel language and compiler in which time is a
+[15] proposes a kernel language and compiler in which time is a
 first-class citizen, so that explicit schedules can be written and
 validated on statically scheduled accelerators. These works target
 inference kernels; none of them analyses training.
 
 \textbf{Memory-efficient training.} ZeRO [8] partitions optimizer
 states, gradients and parameters across data-parallel devices, and FSDP
-[18] realises the same idea in PyTorch. Parameter-efficient
+[16] realises the same idea in PyTorch. Parameter-efficient
 fine-tuning (PEFT) adapts a pretrained model with a small number of
-trainable parameters: adapters [19], prefix tuning, BitFit, and LoRA
+trainable parameters: adapters [17], prefix tuning, BitFit, and LoRA
 [9]. Activation checkpointing [10] and selective recomputation
-[11] trade compute for activation memory, and Tempo [20] reduces
+[11] trade compute for activation memory, and Tempo [18] reduces
 the activation footprint of transformer training. These methods reduce
 individual terms of the training memory budget, but they are formulated
 for GPU/DRAM hierarchies and do not address the on-chip constraints of a
@@ -164,9 +167,9 @@ deterministic accelerator.
 \textbf{Determinism and reproducibility in training.} DASH [5] shows
 that making the attention backward pass deterministic can cost up to
 37.9\% throughput on GPUs; RepDL [6] and CertiSum [7] provide
-bitwise-reproducible training and inference, and [21] analyses how
+bitwise-reproducible training and inference, and [19] analyses how
 floating-point non-associativity produces nondeterminism in the first
-place; [22] studies determinism across tensor-parallel sizes. This
+place; [20] studies determinism across tensor-parallel sizes. This
 line of work shows that determinism is a sought-after property that is
 expensive to obtain in software --- a motivation for hardware
 determinism --- but none of it considers training on a deterministic
@@ -176,8 +179,8 @@ hardware substrate.
 on-chip memory one to two orders of magnitude larger than the 220 MiB
 considered here do train: the Cerebras WSE has 40 GB of on-chip SRAM
 [12], and Graphcore IPUs have 900 MB [13]. Wafer-scale tensor
-partitioning (TSPP [23]) and chiplet-based LLM training (Hecaton
-[24]) study tensor-parallel layouts for such large on-chip memories.
+partitioning (TEMP [21]) and chiplet-based LLM training (Hecaton
+[22]) study tensor-parallel layouts for such large on-chip memories.
 The design point we study --- a few hundred megabytes per chip, no
 off-chip DRAM --- is different.
 
@@ -186,7 +189,7 @@ with Cerebras, SambaNova, Groq, Gaudi and TPUv5e on latency, throughput,
 power and energy; the survey of [14] argues that memory, not
 arithmetic, is the decisive constraint for LLM acceleration. Both focus
 on inference (prefill and decode); neither characterises training.
-Analytical accelerator models such as Timeloop [25] model dataflow and mapping, also primarily
+Analytical accelerator models such as Timeloop [23] model dataflow and mapping, also primarily
 for inference.
 
 \textbf{Gap.} To our knowledge, no prior work quantifies the training
@@ -248,7 +251,7 @@ flight, and $a_{\mathrm{tok}}$ the activation bytes per token per layer.
 Under full recomputation only the layer input is kept,
 $a_{\mathrm{tok}}=2H$; without recomputation we use
 $a_{\mathrm{tok}}=20H+6H'+2TN_h$ (H' the FFN
-width, N\_h the number of heads) [16], plus the vocabulary logits
+width, N\_h the number of heads) [24], plus the vocabulary logits
 term $4V$ when the loss is not chunked. A configuration fits if
 $M\le S_{\mathrm{mem}}$.
 
@@ -276,12 +279,13 @@ per token, and the backward pass about two; with recomputation
 \begin{equation}
 \begin{aligned}
 \mathrm{macs} &= B\bigl(P(3+r) + 2LTH(1+r)\bigr)\\
-T_{\mathrm{compute}} &= \frac{\mathrm{macs}}{N\,P_{\mathrm{peak}}\,u\,(1-\mathrm{bubble})}
+T_{\mathrm{compute}} &= \frac{\mathrm{macs}}{N_{\mathrm{u}}\,P_{\mathrm{peak}}\,u\,(1-\mathrm{bubble})}
 \end{aligned}
 \end{equation}
 
-$P_{\mathrm{peak}}$ is the peak MAC rate (184·10¹² MAC/s for 368 TFLOPS
-bf16 on the device we model), $u=\min(1,S/d_{\mathrm{plane}})$
+$P_{\mathrm{peak}}$ is the peak MAC rate (94·10¹² MAC/s for the published
+188 TFLOPS FP16 at 900 MHz), $N_{\mathrm{u}}=\mathrm{stages}\cdot\mathrm{tp}\cdot\mathrm{dp}\le N$
+is the number of chips the layout actually uses, $u=\min(1,S/d_{\mathrm{plane}})$
 models array fill by the number of tokens per microbatch (d\_plane =
 320), and $\mathrm{bubble}=(\mathrm{stages}-1)/(m+\mathrm{stages}-1)$ is the
 pipeline bubble. A deflated peak (achieved MFU) can be applied through a
@@ -303,9 +307,9 @@ three collectives:
 \end{aligned}
 \end{equation}
 
-and $T_{\mathrm{comm}}=(\mathrm{TP}+\mathrm{PP}+\mathrm{DP}+\mathrm{ZeRO3})/Bw$. A
+where $\mathrm{tok}_{\mathrm{rep}}=B/\mathrm{dp}$ is the number of tokens per data-parallel rank and $T_{\mathrm{comm}}=(\mathrm{TP}+\mathrm{PP}+\mathrm{DP}+\mathrm{ZeRO3})/Bw$. A
 memory-bandwidth term accounts for the weight reads of one step,
-$T_{\mathrm{mem}}=3\cdot P\cdot b_w/(N\cdot B_{\mathrm{sram}})$ (3 reads:
+$T_{\mathrm{mem}}=3\cdot P\cdot b_w/(N_{\mathrm{u}}\cdot B_{\mathrm{sram}})$ (3 reads:
 forward and two backward passes; $B_{\mathrm{sram}}=55$ TiB/s per
 chip). The step time is the slowest of the three:
 $T_{\mathrm{step}}=\max(T_{\mathrm{compute}},T_{\mathrm{comm}},T_{\mathrm{mem}})$.
@@ -313,8 +317,8 @@ $T_{\mathrm{step}}=\max(T_{\mathrm{compute}},T_{\mathrm{comm}},T_{\mathrm{mem}})
 \hypertarget{d.-energy}{%
 \subsection{Energy}\label{d.-energy}}
 
-Per step, $E_{\mathrm{step}}=N\cdot P_{\mathrm{chip}}\cdot T_{\mathrm{step}}$; in the
-compute-bound regime $T_{\mathrm{step}}\propto 1/N$, so the step energy is
+Per step, $E_{\mathrm{step}}=N_{\mathrm{u}}\cdot P_{\mathrm{chip}}\cdot T_{\mathrm{step}}$; in the
+compute-bound regime $T_{\mathrm{step}}\propto 1/N_{\mathrm{u}}$, so the step energy is
 independent of chip count and equals
 $\mathrm{macs}\times(P_{\mathrm{chip}}/P_{\mathrm{peak}})$, i.e. the energy per MAC. This
 makes the energy comparison insensitive to the normalization used for
@@ -337,60 +341,60 @@ techniques are therefore not independent a priori: two techniques that
 attack the same term act on the same quantity.
 
 \hypertarget{f.-validation}{%
-\subsection{Validation}\label{f.-validation}}
+\subsection{Internal checks}\label{f.-validation}}
 
-The only published number we can check the model against is a
-deployment: Groq serves a 70B model with 576 chips. With its hardware
-parameters, the model predicts 566 chips for the same configuration ---
-a 1.8\% discrepancy. We also check the model term by term against hand
-computation and verify three invariants (layout divisibility, ZeRO-1
-halving of O, and the 8-bit Adam ratio). All assumptions are separated
-into three levels --- public device specifications (A), derived formulas
-(B), and modelling choices (C) --- and every C-level assumption is swept
-in a sensitivity analysis (Section~\ref{results}).
+We check the model term by term against hand computation and verify
+three invariants (layout divisibility, ZeRO-1 sharding of O, and the
+8-bit Adam ratio). All assumptions are separated into three levels ---
+public device specifications (A), derived formulas (B), and modelling
+choices (C) --- and every C-level assumption is swept in a sensitivity
+analysis (Section~\ref{results}). We are not aware of a published
+training deployment on this class of hardware, so the training resource
+predictions have no external validation; the model is analytic and its
+correctness rests on these internal checks.
 
 \hypertarget{experimental-setup}{%
 \section{EXPERIMENTAL SETUP}\label{experimental-setup}}
 
 \textbf{Models.} We use eleven dense decoder-only Transformer
-configurations spanning four orders of magnitude, 0.08B to 65.28B
+configurations spanning almost three orders of magnitude, 0.08B to 65.28B
 parameters (a ``65B-class'' model, not a specific LLaMA-70B). Parameter
 counts follow $P=L(4H^2+3HH')+2VH$ (V = 32,000),
-verified against LLaMA-7B and 13B to within 4\%. For the GPU comparison
-the grid is extended to 1T parameters. A step processes
+verified against LLaMA-7B and 13B to within 4\%. A step processes
 $B=2M$ tokens; the sequence length is $T=2048$
 unless stated, and the microbatch count $m$ is enumerated
 (8--976) for each configuration.
 
 \textbf{Hardware.} The accelerator instance follows published TSP
 specifications: 220 MiB on-chip SRAM, 55 TiB/s SRAM bandwidth, 409,600
-MAC units at 900 MHz (= 368 TFLOPS bf16; 737 TOPS int8), four links of
-320 B/cycle (~1.15 TB/s) and \textasciitilde400 W system-level power. We
-model weight storage in bf16 unless a technique (int8/int4) says
-otherwise. The GPU baseline is an H100 SXM5 (80 GB HBM3, 3.35 TB/s, 989
-TFLOPS bf16, 900 GB/s NVLink, 700 W TDP) evaluated with the same
+MAC units at 900 MHz, with a published peak of 750 TOPS INT8 and
+188 TFLOPS FP16, four links of 320 B/cycle (~1.15 TB/s) and
+\textasciitilde400 W system-level power. We model weight storage in FP16
+unless a technique (int8/int4) says otherwise. The GPU baseline is an
+H100 SXM5 (80 GB HBM3, 3.35 TB/s, 989 TFLOPS FP16/BF16, 900 GB/s NVLink,
+700 W TDP) evaluated with the same
 formulas, the same technique stacks, and the same batch and sequence
 length. We also report an achieved-utilization variant, using the
-38--43\% BF16 MFU reported for Llama-3 405B pre-training [15].
+38--43\% BF16 MFU reported for Llama-3 405B pre-training [25].
 
 \textbf{Normalization.} We do not fix a chip count. Results are reported
 per chip, per mm², per watt and per dollar; prices are system-level
-estimates (~\$4,375 per TSP-class chip, ~\$43,750 per H100). A
-deployment scale (576 chips, the configuration Groq uses to serve a 70B
-model) appears only as a calibration point for the model and as one
-convenient cross-section; it is not a boundary.
+estimates (~\$4,375 per TSP-class chip, ~\$43,750 per H100). Where a
+single number is needed for concreteness we state the chip count in the
+caption; the model is a function of the chip count and the comparisons
+are the per-dollar figures.
 
 \textbf{Assumptions.} Every constant is labelled by origin: (A) public
-device specifications --- 220 MiB, 55 TiB/s, 409,600 MACs, 900 MHz, bf16
-368 TFLOPS; (B) derived formulas --- the parameter count, the 16P state,
+device specifications --- 220 MiB, 55 TiB/s, 409,600 MACs, 900 MHz,
+FP16 188 TFLOPS; (B) derived formulas --- the parameter count, the 16P state,
 the activation formula, the degenerate pipeline-bubble expression; (C)
 modelling choices --- $\mathrm{TP_{MAX}}=8$, micro-batch list, three
 weight reads per step, a 2$\times$ buffer factor, the ZeRO-3 all-gather
 multiplier, the reduce-scatter factor, batch size, and sequence length.
-Every C-level assumption is swept one at a time in Section~\ref{results}. All
-results are produced by a pure-Python model with three self-checks
-(layout divisibility, hand-computed terms, and the 1.8\% deployment
-reconciliation).
+Every C-level assumption is swept one at a time in Section~\ref{results}; the
+swept ranges are listed in Table VII. All results are produced by a
+pure-Python model with two self-checks (layout divisibility and
+hand-computed terms).
 
 \hypertarget{results}{%
 \section{RESULTS}\label{results}}
@@ -400,18 +404,18 @@ reconciliation).
 1)}\label{a.-memory-budget-decomposition-fig.-1}}
 
 Fig. 1 shows the five-term decomposition for the eleven model sizes at
-the reference configuration (576 chips, Full + Adam, best layout). The
-requirement grows from 8\% of per-chip capacity at 0.08B to 82\% at
-1.74B, 243\% at 6.74B and 1128\% at 65.28B. At 6.74B the budget is W
-23\%, G 23\%, \textbf{O 137\%}, A 15\% and Buf 46\% --- the optimizer
-state is 56\% of the total and is the largest single term by a wide
-margin. The weights alone are 23\%.
+one setting (1024 chips, Full + Adam, best layout). The requirement
+grows from 8\% of per-chip capacity at 0.08B to 81\% at 1.74B, 235\% at
+6.74B and 1030\% at 65.28B. At 6.74B the budget is W 23\%, G 23\%,
+\textbf{O 137\%}, A 7\% and Buf 46\% --- the optimizer state is 58\% of
+the total and is the largest single term by a wide margin. The weights
+alone are 23\%.
 
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig01_budget.pdf}
-\caption{Training memory budget decomposition for eleven model sizes at the reference configuration (576 chips, Full + Adam, best layout): stacked requirement in per cent of per-chip capacity by term (W, G, O, A, Buf), log scale. Dashed line: 100\% of capacity.}
+\caption{Training memory budget decomposition for eleven model sizes at one setting (1024 chips, Full + Adam, best layout): stacked requirement in per cent of per-chip capacity by term (W, G, O, A, Buf), log scale. Dashed line: 100\% of capacity.}
 \label{fig:budget}
 \end{figure}
 \hypertarget{b.-does-a-technique-hit-the-term-it-is-supposed-to-table-i-fig.-2}{%
@@ -446,13 +450,13 @@ match the taxonomy exactly:
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig02_taxonomy.pdf}
-\caption{Per-term reduction factors for sixteen technique configurations at 6.74B, relative to the baseline (below 1 means reduced).}
+\caption{Per-term reduction factors for sixteen technique configurations at 6.74B (1024 chips, layout fixed), relative to the baseline (below 1 means reduced).}
 \label{fig:taxonomy}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Technique taxonomy and measured effect at 6.74B (factor relative to baseline).}
+\caption{Technique taxonomy and modelled effect at 6.74B (factor relative to baseline).}
 \label{tab:taxonomy}
 \small
 \begin{tabular}{lll}
@@ -465,11 +469,11 @@ BitFit / Prefix & G, O, Buf & $\approx$0 \\
 8-bit Adam & O & 0.50 \\
 Adafactor / SGD & O & 0.333 \\
 int8 / int4 & W & 0.50 / 0.25 \\
-ZeRO-1 & O & 0.50 \\
-ZeRO-2 & G, O, Buf & 0.50 \\
-ZeRO-3 & W, G, O, Buf & 0.50 \\
-Recomputation & A & 35$\times$ smaller \\
-Microbatch & A (inflight) & up to $m\times$ \\
+ZeRO-1 & O & 0.25 \\
+ZeRO-2 & G, O, Buf & 0.25 \\
+ZeRO-3 & W, G, O, Buf & 0.25 \\
+Recomputation & A & 34$\times$ smaller \\
+Microbatch & A (inflight) & up to $m/\mathrm{stages}\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -477,51 +481,55 @@ Microbatch & A (inflight) & up to $m\times$ \\
 \subsection{Single-technique ceilings (Fig.
 3)}\label{c.-single-technique-ceilings-fig.-3}}
 
-Fig. 3 compares 18 technique configurations at the reference point. The
-PEFT family saturates: LoRA r8/r16/r32, adapter, BitFit and prefix
+Fig. 3 compares 18 technique configurations at one setting (1024 chips).
+The PEFT family saturates: LoRA r8/r16/r32, adapter, BitFit and prefix
 tuning all reach the same ceiling, 13.02B. The optimizer family (8-bit
-Adam, Adafactor, SGD) and ZeRO-1/2/3 each reach 3.10B; ZeRO-3 +
-Adafactor reaches 6.74B; LoRA + ZeRO-3 reaches 32.53B, and adding int4
-to LoRA also gives 32.53B. Quantization alone does not move the ceiling
-(full int8/int4 stay at 1.74B) because W is not the binding term at this
-configuration.
+Adam, Adafactor, SGD) and ZeRO-1 reach 3.10B; ZeRO-2 and ZeRO-3 reach
+6.74B; ZeRO-3 + Adafactor reaches 13.02B; LoRA + ZeRO-3 reaches 65.28B,
+and LoRA plus int4 also gives 65.28B. Quantization alone does not move
+the ceiling (full int8/int4 stay at 1.74B) because W is not the binding
+term at this configuration.
 
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig03_techniques.pdf}
-\caption{Memory-saving techniques at the reference configuration (576 chips, batch 2M, T=2048): largest trainable model for each of 18 technique configurations.}
+\caption{Memory-saving techniques at one setting (1024 chips, batch 2M, T=2048): largest trainable model for each of 18 technique configurations.}
 \label{fig:techniques}
 \end{figure}
 \hypertarget{d.-peeling-the-onion-fig.-4}{%
 \subsection{Peeling the onion (Fig.
 4)}\label{d.-peeling-the-onion-fig.-4}}
 
-Starting from Full + Adam at 6.74B (594 MB, 257\% of capacity, dominant
-term O at 53\%) and replacing the dominant term at each step: +ZeRO-1
-gives 436 MB (189\%), +ZeRO-2 326 MB (141\%), +ZeRO-3 236 MB (102\%),
-LoRA r16 27 MB (11\%, and the dominant term is now W at 88\%), and
-adding int8 15 MB (6\%, W at 79\%). The sequence shows the bottleneck
-migrating from O to G to W: \textbf{the final floor is the frozen weight
-W}, which no amount of optimizer-state work can reduce.
+Starting from Full + Adam at 6.74B (560 MB, 243\% of capacity, dominant
+term O at 56\%) and applying the techniques in turn with the same layout:
++ZeRO-1 323 MB (140\%, Buf now largest at 33\%), +ZeRO-2 205 MB (89\%,
+O 39\%), +ZeRO-3 165 MB (72\%, O 48\%), LoRA r16 47 MB (21\%, A 71\%),
+and + int8 41 MB (18\%, A 82\%). With the layout held fixed, the
+bottleneck does not settle on the frozen weights: after LoRA and int8 the
+activation term A is the largest remaining term (82\% of the residual),
+and W is 16\%. The residual therefore depends on the layout (a larger dp
+shrinks A); there is no universal floor independent of it. Fig. 4 uses
+$m=488$ and layout (32,8,4), whereas Section V-A and Table V minimise over
+layouts and microbatches, which is why the two sets of numbers differ.
 
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig04_peeling.pdf}
-\caption{Peeling the onion: memory budget of a 6.74B model (576 chips, m=488) as the dominant term is replaced at each step; bars stacked by term, dashed line = 231 MB on-chip capacity.}
+\caption{Peeling the onion: memory budget of a 6.74B model (1024 chips, layout (32,8,4), m=488) as techniques are applied at a fixed layout; bars stacked by term, dashed line = 231 MB on-chip capacity.}
 \label{fig:peeling}
 \end{figure}
 \hypertarget{e.-are-technique-gains-multiplicative-section-iii-e}{%
 \subsection{Are technique gains multiplicative? (Section~\ref{resource-model}-E)}\label{e.-are-technique-gains-multiplicative-section-iii-e}}
 
 They are not. Predicting a two-technique combination as the product of
-its two single reductions has a mean relative error of \textbf{25.7\%}
+its two single reductions has a mean relative error of \textbf{29.0\%}
 over 15 pairs; predicting instead as a per-term product (each technique
-acts on its own term, terms add) has \textbf{7.5\%} mean error, with 12
+acts on its own term, terms add) has \textbf{7.9\%} mean error, with 12
 of 15 pairs exact. Two examples show substitutability directly: LoRA
-alone 119 MB and LoRA + ZeRO-1 or + Adafactor 117 MB; ZeRO-3 alone 279
-MB and ZeRO-1 + ZeRO-3 279 MB. Techniques that attack the same term are
+alone 89 MB and LoRA + ZeRO-1 or + Adafactor 88 MB; ZeRO-3 alone 165
+MB and ZeRO-1 + ZeRO-3 165 MB. Techniques that attack the same term are
 substitutes --- once one is used, the other is redundant.
 
 \hypertarget{f.-memory-time-cost-fig.-5}{%
@@ -529,33 +537,33 @@ substitutes --- once one is used, the other is redundant.
 5)}\label{f.-memory-time-cost-fig.-5}}
 
 Sweeping the layout and microbatch space for 1.74B LoRA at 1024 chips
-yields 850 feasible configurations and a Pareto front of 15 points,
-spanning 70.8\% of capacity at 79.4 ms to 13.0\% at 81.9 ms: \textbf{a
-fivefold memory reduction costs about 3\% in step time}. The one real
+yields 850 feasible configurations and a Pareto front of 6 points,
+spanning 54.2\% of capacity at 156.7 ms to 13.0\% at 171.0 ms: \textbf{a
+fourfold memory reduction costs about 9\% in step time}. The one real
 cost measured is activation recomputation, which raises step time by
-35\%. The microbatch count has an interior optimum: at a fixed layout
-(16,4,16), m = 256 minimizes step time (82.8 ms) whereas m = 488 uses
-less memory (29\% vs.~31\%) but is slower (100.7 ms), because too large
-a microbatch underfills the array.
+36\%. The microbatch count has an interior optimum: at a fixed layout
+(16,4,16), m = 256 minimizes step time (162.1 ms) whereas m = 488 uses
+less memory (28.5\% vs.~31.0\%) but is slower (197.2 ms), because too
+large a microbatch underfills the array.
 
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig05_pareto.pdf}
-\caption{Memory--time Pareto front: 850 feasible (layout, microbatch) configurations for 1.74B LoRA at 1024 chips and the 15 Pareto-optimal points; x = peak memory per chip, y = step time.}
+\caption{Memory--time Pareto front: 850 feasible (layout, microbatch) configurations for 1.74B LoRA at 1024 chips and the 6 Pareto-optimal points; x = peak memory per chip, y = step time.}
 \label{fig:pareto}
 \end{figure}
 \hypertarget{g.-training-boundary-and-its-conditions-figs.-6-7-and-8}{%
 \subsection{Training boundary and its conditions (Figs. 6, 7 and
 8)}\label{g.-training-boundary-and-its-conditions-figs.-6-7-and-8}}
 
-At the reference configuration the largest trainable dense model is
-1.74B with Full + Adam, 3.10B with Full + ZeRO-3, 6.74B with Full +
-ZeRO-3 + Adafactor, 32.53B with LoRA + ZeRO-3, and 65.28B with LoRA +
-ZeRO-3 + int8 (Fig. 8). An absolute ceiling exists only when parameter
-sharding is disallowed: then per-chip weights alone require
-$16P/(L\,\mathrm{tp}_{\max})$, which for 6.74B is 421 MB \textgreater{} 231
-MB, so no chip count suffices. Allowing ZeRO-3 converts capacity into a
+At 1024 chips the largest trainable dense model is 1.74B with Full +
+Adam, 3.10B with Full + 8-bit Adam or Full + ZeRO-1, 6.74B with Full +
+ZeRO-3, 13.02B with LoRA, and 65.28B with LoRA + ZeRO-3 (with or without
+int8) (Fig. 8). An absolute ceiling exists only when parameter sharding is
+disallowed: then the per-chip training state alone (16P for Adam)
+requires $16P/(L\,\mathrm{tp}_{\max})$, which for 6.74B is 421 MB
+\textgreater{} 231 MB, so no chip count suffices. Allowing ZeRO-3 converts capacity into a
 chip-count question. The boundary also depends qualitatively on the
 batch and sequence length and on $\mathrm{TP_{MAX}}$ (Section~\ref{j.-sensitivity-table-iii}). We
 stress that the LoRA numbers are fine-tuning numbers and are not
@@ -565,65 +573,68 @@ comparable with the from-scratch (full-parameter) numbers.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig06_phase.pdf}
-\caption{Phase diagram: chips required to fit one training step for four sequence lengths, four training modes and eleven model sizes; colour = log10 of minimum chips, $\times$ = infeasible; dashed contour = 576-chip reference.}
+\caption{Phase diagram: chips required to fit one training step for four sequence lengths, four training modes and eleven model sizes; colour = log10 of minimum chips, $\times$ = infeasible.}
 \label{fig:phase}
 \end{figure*}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig07_levers.pdf}
-\caption{Three levers: minimum chips to fit one training step versus model parameters, from the naive setting (m=8, full bf16) through microbatch scheduling, + LoRA r16, and + int8 weights.}
+\caption{Three levers: minimum chips to fit one training step versus model parameters, from the naive setting (m=8, full FP16) through microbatch scheduling, + LoRA r16, and + int8 weights.}
 \label{fig:levers}
 \end{figure}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig08_boundary.pdf}
-\caption{Minimum chips versus model parameters for seven technique stacks (batch 2M, T=2048, microbatch optimised); dotted line = 576-chip reference configuration.}
+\caption{Minimum chips versus model parameters for seven technique stacks (batch 2M, T=2048, microbatch optimised).}
 \label{fig:boundary}
 \end{figure*}
 \hypertarget{h.-cost-normalized-comparison-table-ii}{%
 \subsection{Cost-normalized comparison (Table
 II)}\label{h.-cost-normalized-comparison-table-ii}}
 
-Because chip count is a deployment parameter, we also compare at equal
-money. Per dollar, the accelerator delivers 3.7$\times$ more bf16 FLOPs (8.7$\times$
-using the measured MFU of an H100) and 5.7$\times$ more power, but
-\textbf{34.7$\times$ less on-chip memory}: \$18,964 versus \$547 per GB. The
-cost to train a given model is therefore dominated by the memory term.
-At 6.74B Full + ZeRO-3, accelerator cost is \$2.68M (612 chips) against \$87.5k
+Because chip count is a deployment parameter, we normalize by cost,
+power and area. Per dollar, the accelerator delivers 1.9$\times$ more FP16
+FLOPs (4.4$\times$ using the measured MFU of an H100) and 5.7$\times$ more power,
+but \textbf{34.7$\times$ less memory}: \$18,964 versus \$547 per GB. Per
+watt, the H100 has 3.0$\times$ the compute and 198$\times$ the capacity; per
+mm$^2$, 4.7$\times$ the compute and 309$\times$ the capacity. The cost to
+train a given model is therefore dominated by the memory term. At 6.74B
+Full + ZeRO-3, accelerator cost is \$2.68M (612 chips) against \$87.5k
 (2 cards) for an H100, a ratio of 30.6$\times$; with LoRA + ZeRO-3 + int8 the
-ratio falls to 4.0$\times$ (\$175k vs.~\$43.75k). At equal spend (\$2.52 M →
-576 chips vs.~57 cards), the largest model trainable from scratch is
-1.74B on the accelerator and 174.7B on the H100.
+ratio falls to 4.0$\times$ (\$175k vs.~\$43.75k).
 
 \hypertarget{i.-energy-and-achieved-utilization-fig.-9}{%
 \subsection{Energy and achieved utilization (Fig.
 9)}\label{i.-energy-and-achieved-utilization-fig.-9}}
 
-Energy per FLOP is 1.09 pJ for the accelerator (400 W system-level over
-184·10¹² MAC/s), 0.71 pJ for an H100 at TDP and 1.26 pJ at system-level;
-for one 6.74B step the energies are 121.9 kJ, 79.3 kJ and 141.7 kJ
-respectively --- the same order of magnitude, with the ordering
-depending on the power accounting used. Step time is more sensitive: the
-peak-versus-peak ratio is 2.69$\times$, but the reported BF16 MFU of an H100
-for Llama-3 405B pre-training is 38--43\% [15]; at 43\% the ratio
-falls to 1.16$\times$, at 38\% to 1.02$\times$, and the crossover is at MFU = 37.2\%
-(Fig. 9). ``2.69$\times$ faster'' is therefore a peak-to-peak statement only.
+Energy per FLOP is 2.13 pJ for the accelerator (400 W system-level over
+94·10¹² MAC/s), 0.71 pJ for an H100 at TDP and 1.26 pJ at system-level;
+for one 6.74B step the energies are 238.5 kJ, 79.3 kJ and 141.7 kJ
+respectively --- the same order of magnitude, with the accelerator
+1.7--3.0$\times$ higher depending on the power accounting used. Step time
+is more sensitive: the peak-versus-peak ratio is 5.26$\times$, but the
+reported MFU of an H100 for Llama-3 405B pre-training is 38--43\% [25];
+at 43\% the ratio falls to 2.26$\times$, at 38\% to 2.00$\times$, and the
+crossover is at MFU = 19.0\% (Fig. 9). The comparison deflates only the
+H100; the accelerator is kept at peak. If the accelerator reached 90\%
+(80\%) of its peak, the ratios would rise by 11\% (25\%). The ratio is
+therefore a peak-to-peak statement only.
 
 
 \begin{table}[t]
 \centering
-\caption{Cost-normalized comparison (system-level prices).}
+\caption{Cost-normalized comparison (system-level prices). Memory is on-chip SRAM for the TSP and off-chip HBM for the H100.}
 \label{tab:cost}
 \small
 \begin{tabular}{lrrr}
 \toprule
 Per dollar & TSP-class & H100 & H100/TSP \\
 \midrule
-\$ / GB on-chip memory & 18,964 & 547 & 0.03 \\
-\$ / TFLOP bf16 & 11.9 & 44.2 & 3.72 \\
-\$ / TFLOP (MFU 43\%) & 11.9 & 102.9 & 8.65 \\
+\$ / GB memory & 18,964 & 547 & 0.03 \\
+\$ / TFLOP FP16 & 23.3 & 44.2 & 0.53 \\
+\$ / TFLOP (MFU 43\%) & 23.3 & 102.9 & 4.42 \\
 \$ / W & 10.9 & 62.5 & 5.71 \\
 \bottomrule
 \end{tabular}
@@ -647,7 +658,7 @@ Sweeping every C-level assumption one at a time leaves the main results
 intact. $\mathrm{TP_{MAX}}$ moves the full-parameter ceiling (1.00B / 1.74B
 / 3.10B for 4/8/16) and the chip count for 6.74B LoRA (176 / 88 / 75);
 link bandwidth and the ZeRO-3 all-gather factor change the communication
-fraction (2.2\%--8.9\%) without approaching the compute time;
+fraction (1.2\%--4.6\%) without approaching the compute time;
 weight-read count (2/4), buffer factor (1/4) and the reduce-scatter
 factor leave results unchanged; batch (0.5M/8M) and sequence length
 (512/8192) move the 6.74B LoRA chip count between 88 and 304 because
@@ -659,28 +670,28 @@ activations scale with them; LoRA rank (4--32) moves it between 88 and
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig09_mfu.pdf}
-\caption{Step-time ratio (accelerator / H100) for 6.74B LoRA+ZeRO-3 at 576 chips as a function of achieved H100 MFU. Shaded: 38--43\% MFU of Llama-3 405B pre-training; dotted line: crossover at 37.2\%.}
+\caption{Step-time ratio (accelerator / H100) for 6.74B LoRA+ZeRO-3 at 1024 chips as a function of achieved H100 MFU. Shaded: 38--43\% MFU of Llama-3 405B pre-training; dotted line: crossover at 19.0\%.}
 \label{fig:mfu}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Sensitivity to C-level assumptions (one at a time). Baseline: from-scratch ceiling 1.74B, ceiling 65.28B, 6.74B LoRA 88 chips, comm. 4.4\%.}
+\caption{Sensitivity to C-level assumptions (one at a time). Baseline: from-scratch ceiling 1.74B, ceiling 65.28B, 6.74B LoRA 88 chips, comm. 2.3\%.}
 \label{tab:sens}
-\small
+\footnotesize
 \begin{tabular}{lll}
 \toprule
 Assumption & Range & Effect \\
 \midrule
 TP\_MAX & 4 / 8 / 16 & ceiling 1.00/1.74/3.10B \\
-Link bandwidth & $\times$0.5 / $\times$2 & comm 8.9\% / 2.2\% \\
-Util.\ threshold & 160 / 640 & comm 4.4\% / 2.8\% \\
+Link bandwidth & $\times$0.5 / $\times$2 & comm 4.6\% / 1.2\% \\
+Util.\ threshold & 160 / 640 & comm 4.0\% / 1.9\% \\
 Weight reads & 2 / 4 & unchanged \\
 Buffer factor & 1 / 4 & unchanged \\
-ZeRO-3 allgather & 1 / 4 & comm 2.2\% / 8.8\% \\
+ZeRO-3 allgather & 1 / 4 & comm 1.3\% / 4.3\% \\
 Reduce-scatter & 0.5 / 1 & unchanged \\
-Batch & 0.5M / 8M & chips 88 / 304 \\
-Sequence length & 512 / 8192 & chips 88 / 304 \\
+Batch & 0.5M / 8M & comm 4.1\% / 1.0\%; chips 88 / 304 \\
+Sequence length & 512 / 8192 & comm 2.4\% / 2.1\%; chips 88 / 304 \\
 LoRA rank & 4--32 & chips 88--96 \\
 H$'$/H & 2.0--4.0 & ceiling 54.2--86.4B \\
 \bottomrule
@@ -694,7 +705,10 @@ We verify that the transformations we model do not change the
 arithmetic: gradients computed with activation recomputation are bitwise
 identical to those computed with saved activations (maximum absolute
 difference 0.0), and two runs of the same configuration produce
-bitwise-identical loss trajectories and weights.
+bitwise-identical loss trajectories and weights. This is a sanity check,
+not a training result: a two-layer ReLU MLP (batch 16, input 32, hidden
+64, output 8) in numpy float32 on CPU, seed 0, 20 steps, compared with
+\texttt{np.array\_equal}.
 
 Table IV collects the eight hypotheses formulated before the experiments
 and their outcomes.
@@ -704,21 +718,29 @@ and their outcomes.
 \caption{Pre-registered hypotheses and outcomes.}
 \label{tab:hyp}
 \small
-\begin{tabular}{p{0.5cm}p{4.9cm}l}
+\begin{tabular}{p{0.5cm}p{4.5cm}l}
 \toprule
 \# & Hypothesis & Outcome \\
 \midrule
-H1 & Optimizer state $\ge$ 70\% of memory & Partial (56\%) \\
+H1 & Optimizer state $\ge$ 70\% of memory & Partial (58\%) \\
 H2 & Optimizer-state techniques $\ge$3$\times$ & No (1.60$\times$) \\
 H3 & ZeRO-3 breaks the absolute ceiling & Yes \\
-H4 & ZeRO-3 gains offset by communication & No (4--9\%) \\
+H4 & ZeRO-3 gains offset by communication & No (1--5\%) \\
 H5 & PEFT differences driven by $f$ & Partly (saturates) \\
-H6 & Floor is activation or comm. & No (frozen W) \\
+H6 & Floor is activation or comm. & Yes (A) \\
 H7 & Techniques are not independent & Yes (substitutes) \\
 H8 & Cost is comm./compute, not launch & Yes \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\footnotesize In Table IV the thresholds are those stated at design time:
+H1 is met when optimizer state accounts for at least 70\% of the budget;
+H2 compares the ceiling with the baseline ceiling; Partial means the
+direction holds but the numerical threshold is not met; ``launch'' in H8
+means kernel-launch overhead.
+\normalsize
+
 \hypertarget{design-implications}{%
 \section{DESIGN IMPLICATIONS}\label{design-implications}}
 
@@ -728,13 +750,12 @@ model}\label{a.-inverting-the-model-per-chip-sram-for-a-target-model}}
 
 Instead of asking what fits, we invert the account. Table V reports the
 minimum per-chip SRAM at which a target model becomes trainable for a
-given chip count. At the reference configuration (576 chips), 6.74B
-full-parameter training with ZeRO-3 needs \textbf{234.9 MB} per chip ---
-within 2\% of the 220 MiB of the device, which is why 612 chips rather
-than 576 are required --- while the same model with LoRA + ZeRO-3 + int8
-needs only \textbf{13.9 MB}. Reducing the chip count to 100 raises the
+given chip count. At 1024 chips, 6.74B full-parameter training with
+ZeRO-3 needs \textbf{132.1 MB} per chip (612 is the minimum chip count
+for that model, Fig. 8), while the same model with LoRA + ZeRO-3 + int8
+needs only \textbf{7.8 MB}. Reducing the chip count to 100 raises the
 requirement to \textbf{1.37 GB} for 6.74B with ZeRO-3, and 65.28B
-full-parameter training at 576 chips needs 2.27 GB per chip. These are
+full-parameter training at 1024 chips needs 1.28 GB per chip. These are
 direct design targets: a device aiming at a model size and a system size
 immediately knows its required SRAM capacity.
 
@@ -746,17 +767,17 @@ immediately knows its required SRAM capacity.
 \small
 \begin{tabular}{llrr}
 \toprule
-Model & Technique & N=576 & N=100 \\
+Model & Technique & N=1024 & N=100 \\
 \midrule
-1.74B & Full+Adam & 189.8 & 384.2 \\
-1.74B & Full+ZeRO-3 & 60.8 & 358.4 \\
-6.74B & Full+Adam & 560.0 & 1451.9 \\
-6.74B & Full+ZeRO-3 & 234.9 & 1374.5 \\
-6.74B & Full+Z3+Adafactor & 141.3 & 835.4 \\
-6.74B & LoRA+ZeRO-3 & 25.6 & 153.5 \\
-6.74B & LoRA+Z3+int8 & 13.9 & 83.3 \\
-65.28B & Full+ZeRO-3 & 2271.5 & 13191.2 \\
-65.28B & LoRA+Z3+int8 & 124.3 & 745.5 \\
+1.74B & Full+Adam & 186.5 & 384.2 \\
+1.74B & Full+ZeRO-3 & 34.2 & 358.4 \\
+6.74B & Full+Adam & 543.2 & 1451.9 \\
+6.74B & Full+ZeRO-3 & 132.1 & 1374.5 \\
+6.74B & Full+Z3+Adafactor & 79.5 & 835.4 \\
+6.74B & LoRA+ZeRO-3 & 14.4 & 153.5 \\
+6.74B & LoRA+Z3+int8 & 7.8 & 83.3 \\
+65.28B & Full+ZeRO-3 & 1277.7 & 13191.2 \\
+65.28B & LoRA+Z3+int8 & 69.9 & 745.5 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -767,15 +788,15 @@ recover?}\label{b.-how-much-can-compiler-scheduling-recover}}
 Three budget terms are, in principle, addressable by the compiler:
 activations (exact liveness, recombination, selective recomputation),
 communication buffers (reuse, streaming), and gradients (immediate
-per-layer optimizer updates, LOMO-style). Measured at 6.74B, these terms
-are 34\% of the memory budget (A 6\%, G 9\%, Buf 19\%). Eliminating all
-three would raise the 576-chip full-parameter ceiling from 1.74B to
+per-layer optimizer updates, LOMO-style). Modelled at 6.74B, these terms
+are 32\% of the memory budget (A 3\%, G 10\%, Buf 20\%). Eliminating all
+three would raise the 1024-chip full-parameter ceiling from 1.74B to
 3.10B --- a factor 1.8 --- but cannot remove the remaining weight and
 optimizer state. In contrast, at 6.74B with ZeRO-3 the buffer alone
 accounts for the discrepancy between 612 and 480 chips: halving it gives
-546 chips, eliminating it 480 (and 476 with activations and gradients
-zeroed). Compiler scheduling is thus not a substitute for capacity or
-sharding, but it can move a case that is just short of fitting.
+546 chips, eliminating it 480. Compiler scheduling is thus not a
+substitute for capacity or sharding, but it can move a case that is just
+short of fitting.
 
 \hypertarget{c.-design-rules}{%
 \subsection{Design rules}\label{c.-design-rules}}
@@ -789,15 +810,15 @@ chip-count question.
 
 \emph{(ii) Capacity is bought with SRAM and compute with MACs; the links
 matter less.} The training arithmetic intensity of a 6.74B model at
-batch 2M is 2,740 MAC/byte against a machine balance of 3 MAC/byte on
+batch 2M is 2,740 MAC/byte against a machine balance of 1.5 MAC/byte on
 this architecture, so the workload is three orders of magnitude on the
-compute-bound side, and the communication fraction stays at 4--9\%
+compute-bound side, and the communication fraction stays at 1--5\%
 across our sensitivity sweeps. A chip in this class does not need a more
 aggressive interconnect; it needs either more SRAM or the ability to
 shard.
 
 \emph{(iii) The compiler must be able to trade memory for time and vice
-versa}: recomputation (+35\% time), microbatch choice (an interior
+versa}: recomputation (+36\% time), microbatch choice (an interior
 optimum), buffer reuse, and per-layer immediate updates are its levers.
 
 \hypertarget{d.-where-the-design-point-sits}{%
@@ -805,8 +826,8 @@ optimum), buffer reuse, and per-layer immediate updates are its levers.
 sits}\label{d.-where-the-design-point-sits}}
 
 The cost-normalized view (Table II) locates the design point: per dollar
-the accelerator gives 3.7$\times$ more bf16 FLOPs (8.7$\times$ at the measured H100
-MFU) but 34.7$\times$ less on-chip memory. This is not a verdict on the
+the accelerator gives 1.9$\times$ more FP16 FLOPs (4.4$\times$ at the measured H100
+MFU) but 34.7$\times$ less memory. This is not a verdict on the
 architecture; it says that the choice that buys determinism and
 bandwidth (SRAM as main memory, no DRAM) also fixes the shape of the
 training problem it can serve. A deterministic training accelerator
@@ -839,12 +860,13 @@ arithmetic unchanged --- recomputation reproduces gradients bit-exactly,
 and two runs of a configuration are bitwise identical --- but that is a
 statement about what the transformations do, not about learning.
 
-\textbf{Validation.} The model is analytic and is checked at a single
-published point: it reproduces a 576-chip deployment to 1.8\%. The
-absolute terms (the activation formula, the 16P state, the
-memory-bandwidth constant) are taken from published estimates and could
-differ in detail from a real implementation; the structure of the
-results, however, is tested by sweeping every modelling choice (Section~\ref{results}-J).
+\textbf{Validation.} The model is analytic and is checked only
+internally (layout invariants and hand-computed terms); we have no
+external training deployment to validate against. The absolute terms (the
+activation formula, the 16P state, the memory-bandwidth constant) are
+taken from published estimates and could differ in detail from a real
+implementation; the structure of the results, however, is tested by
+sweeping every modelling choice (Section~\ref{results}-J).
 
 \textbf{Assumptions.} Every constant is labelled A (public
 specification), B (derived formula) or C (modelling choice). All C-level
@@ -870,19 +892,19 @@ We presented a resource-accounting model and a design-space analysis for
 training on deterministic on-chip accelerators. The model decomposes
 training memory into five terms (weights, gradients, optimizer state,
 activations, buffers) and combines them with compute, interconnect, and
-energy models; it reproduces a published 576-chip deployment to 1.8\%.
+energy models; it is checked by internal consistency tests only.
 
 Across eleven model sizes and eighteen technique configurations we find
 that (i) optimizer state dominates the training memory budget (about
-56\% for a 6.74B model), (ii) memory-saving techniques are substitutable
+58\% for a 6.74B model), (ii) memory-saving techniques are substitutable
 within a budget term and additive across terms --- term-wise prediction
-has 7.5\% mean error against 25.7\% for a multiplicative model, (iii) at
-the reference configuration the largest trainable dense model is 1.74B
-with full-parameter Adam, 6.74B with ZeRO-3 and Adafactor, and 65.3B for
-LoRA fine-tuning, and (iv) an absolute ceiling exists only when
-parameter sharding is disallowed. Comparing on cost rather than chip
-count, the accelerator gives 3.7$\times$ more bf16 FLOPs (8.7$\times$ at measured MFU)
-but 34.7$\times$ less on-chip memory per dollar, and the training-energy
+has 7.9\% mean error against 29.0\% for a multiplicative model, (iii) at a
+fixed chip count the largest trainable dense model is 1.74B with
+full-parameter Adam, 13.0B with ZeRO-3 and Adafactor, and 65.3B for LoRA
+fine-tuning, and (iv) an absolute ceiling exists only when parameter
+sharding is disallowed. Comparing on cost rather than chip
+count, the accelerator gives 1.9$\times$ more FP16 FLOPs (4.4$\times$ at measured MFU)
+but 34.7$\times$ less memory per dollar, and the training-energy
 figures are the same order of magnitude.
 
 Inverting the model yields per-chip SRAM requirements for a target
@@ -915,13 +937,13 @@ third-party system-level estimates.
 \toprule
  & TSP-class & H100 & Prov. \\
 \midrule
-On-chip memory & 220 MiB & 80 GB & A \\
+Memory capacity & 220 MiB & 80 GB & A \\
 Memory bandwidth & 55 TiB/s & 3.35 TB/s & A \\
-bf16 compute & 368 TFLOPS & 989 TFLOPS & A \\
+FP16 compute & 188 TFLOPS & 989 TFLOPS & A \\
 Link bandwidth & 1.15 TB/s & 900 GB/s & A \\
-Power & 400 W & 700 W & A \\
+Power & 400 W & 700 W & est. \\
 Die & 725 mm$^2$ & 814 mm$^2$ & A \\
-Price & \$4,375 & \$43,750 & A \\
+Price & \$4,375 & \$43,750 & est. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -959,11 +981,12 @@ vocabulary), a hardware description (SRAM, MAC rate, link bandwidth, power), and
 algorithmic choices (optimizer, precision, trainable fraction); it returns the per-chip
 memory terms, the step time, and the energy term, and searches the parallel layout and
 microbatch space for the configuration that fits. Every quantity reported in the figures
-and tables is computed by this model.
+and tables is computed by this model. The artifact is at
+\url{https://github.com/2875167899/deterministic-onchip-training}, in Python 3.10/3.12 with numpy and matplotlib.
 
-Three checks guard the implementation: (i) layout divisibility and the sharding
+Two checks guard the implementation: (i) layout divisibility and the sharding
 invariants (ZeRO-1 divides O, ZeRO-2 divides G and O, ZeRO-3 divides W, G and O); (ii)
-hand-computed terms; and (iii) reconciliation with a published deployment (1.8%). Two
+hand-computed terms. Two
 additional experiments verify that the transformations we model leave the arithmetic
 unchanged: activation recomputation reproduces gradients bit-for-bit, and two runs of
 the same configuration produce bitwise-identical weights. The sensitivity sweep re-runs
@@ -972,28 +995,28 @@ the full pipeline for each C-level assumption (Table III).
 \begin{thebibliography}{99}
 \bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020.
 \bibitem{ref2} A. Abts et al., "The Virtuous Cycles of Determinism: Programming Groq's Tensor Streaming Processor," in Proc. FPGA, 2022.
-\bibitem{ref3} I. Ahmed et al., "Answer Fast: Accelerating BERT on the Tensor Streaming Processor," in Proc. IEEE ASAP, 2022. arXiv:2206.11062.
-\bibitem{ref4} A. Golden, C.-J. Wu, G.-Y. Wei, and D. Brooks, "The xPU-athalon: Quantifying the Competition of AI Acceleration," arXiv:2604.10852, 2026.
-\bibitem{ref5} X. Qiang, H. Chen, S. Sun, J. Leng, X. Liu, and M. Guo, "DASH: Deterministic Attention Scheduling for High-throughput Reproducible LLM Training," arXiv:2601.21824, 2026.
-\bibitem{ref6} P. Xie, X. Zhang, and S. Chen, "RepDL: Bit-level Reproducible Deep Learning Training and Inference," arXiv:2510.09180, 2025.
-\bibitem{ref7} S. Rhyner, Y. Gao, S. de Lasa, S. Durvasula, and N. Vijaykumar, "CertiSum: Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts," arXiv:2611.21584, 2026.
-\bibitem{ref8} S. Rajbhandari, J. Rasley, O. Ruwase, and Y. He, "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models," in Proc. SC, 2020. arXiv:1910.02054.
-\bibitem{ref9} E. J. Hu et al., "LoRA: Low-Rank Adaptation of Large Language Models," in Proc. ICLR, 2022. arXiv:2106.09685.
-\bibitem{ref10} T. Chen, B. Xu, C. Zhang, and C. Guestrin, "Training Deep Nets with Sublinear Memory Cost," arXiv:1604.06174, 2016.
-\bibitem{ref11} V. A. Korthikanti et al., "Reducing Activation Recomputation in Large Transformer Models," in Proc. MLSys, 2023. arXiv:2205.05198.
-\bibitem{ref12} Z. Zhang, D. Parikh, Y. Zhang, and V. Prasanna, "Benchmarking the Performance of Large Language Models on the Cerebras Wafer Scale Engine," arXiv:2409.00287, 2024.
+\bibitem{ref3} I. Ahmed et al., "Answer Fast: Accelerating BERT on the Tensor Streaming Processor," in Proc. IEEE ASAP, 2022. arXiv:2206.11062, doi:10.48550/arXiv.2206.11062.
+\bibitem{ref4} A. Golden, C.-J. Wu, G.-Y. Wei, and D. Brooks, "The xPU-athalon: Quantifying the Competition of AI Acceleration," arXiv:2604.10852, 2026, doi:10.48550/arXiv.2604.10852.
+\bibitem{ref5} X. Qiang, H. Chen, S. Sun, J. Leng, X. Liu, and M. Guo, "DASH: Deterministic Attention Scheduling for High-throughput Reproducible LLM Training," arXiv:2601.21824, 2026, doi:10.48550/arXiv.2601.21824.
+\bibitem{ref6} P. Xie, X. Zhang, and S. Chen, "RepDL: Bit-level Reproducible Deep Learning Training and Inference," arXiv:2510.09180, 2025, doi:10.48550/arXiv.2510.09180.
+\bibitem{ref7} S. Rhyner, Y. Gao, S. de Lasa, S. Durvasula, and N. Vijaykumar, "CertiSum: Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts," arXiv:2611.21584, 2026, doi:10.48550/arXiv.2611.21584.
+\bibitem{ref8} S. Rajbhandari, J. Rasley, O. Ruwase, and Y. He, "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models," in Proc. SC, 2020. arXiv:1910.02054, doi:10.48550/arXiv.1910.02054.
+\bibitem{ref9} E. J. Hu et al., "LoRA: Low-Rank Adaptation of Large Language Models," in Proc. ICLR, 2022. arXiv:2106.09685, doi:10.48550/arXiv.2106.09685.
+\bibitem{ref10} T. Chen, B. Xu, C. Zhang, and C. Guestrin, "Training Deep Nets with Sublinear Memory Cost," arXiv:1604.06174, 2016, doi:10.48550/arXiv.1604.06174.
+\bibitem{ref11} V. A. Korthikanti et al., "Reducing Activation Recomputation in Large Transformer Models," in Proc. MLSys, 2023. arXiv:2205.05198, doi:10.48550/arXiv.2205.05198.
+\bibitem{ref12} Z. Zhang, D. Parikh, Y. Zhang, and V. Prasanna, "Benchmarking the Performance of Large Language Models on the Cerebras Wafer Scale Engine," arXiv:2409.00287, 2024, doi:10.48550/arXiv.2409.00287.
 \bibitem{ref13} Graphcore, "Introducing 2nd Generation IPU Systems for AI at Scale."
-\bibitem{ref14} S. Patel and R. Singh, "AI Hardware Accelerators for Large Language Models: Architectures and the Memory Wall," arXiv:2608.28048, 2026.
-\bibitem{ref15} Llama 3 Team, "The Llama 3 Herd of Models," arXiv:2407.21783, 2024.
-\bibitem{ref16} W. X. Zhao et al., "A Survey of Large Language Models," arXiv:2303.18223, 2023.
-\bibitem{ref17} X. Yang et al., "TauLang: A Language and Compiler for Space-Time Programming on Statically Scheduled Accelerators," arXiv:2611.06079, 2026.
-\bibitem{ref18} Y. Zhao et al., "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel," arXiv:2304.11277, 2023.
-\bibitem{ref19} N. Houlsby et al., "Parameter-Efficient Transfer Learning for NLP," in Proc. ICML, 2019.
-\bibitem{ref20} M. Andoorveedu, Z. Zhu, B. Zheng, and G. Pekhimenko, "Tempo: Accelerating Transformer-Based Model Training through Memory Footprint Reduction," arXiv:2210.10246, 2022.
-\bibitem{ref21} S. Shanmugavelu et al., "Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications," arXiv:2408.05148, 2024.
-\bibitem{ref22} Z. Zhang et al., "Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch," arXiv:2511.17826, 2025.
-\bibitem{ref23} H. Wang et al., "TEMP: A Memory Efficient Physical-aware Tensor Partition-Mapping Framework on Wafer-scale Chips," arXiv:2512.14256, 2025.
-\bibitem{ref24} Z. Huang, S. Fan, C. Tang, X. Lin, S. Deng, and Y. Liu, "Hecaton: Training Large Language Models with Scalable Chiplet Systems," arXiv:2407.05784, 2024.
-\bibitem{ref25} A. Parashar et al., "Timeloop: A Systematic Approach to DNN Accelerator Evaluation," in Proc. IEEE ISPASS, 2019.
+\bibitem{ref14} S. Patel and R. Singh, "AI Hardware Accelerators for Large Language Models: Architectures and the Memory Wall," arXiv:2608.28048, 2026, doi:10.48550/arXiv.2608.28048.
+\bibitem{ref15} X. Yang et al., "TauLang: A Language and Compiler for Space-Time Programming on Statically Scheduled Accelerators," arXiv:2611.06079, 2026, doi:10.48550/arXiv.2611.06079.
+\bibitem{ref16} Y. Zhao et al., "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel," arXiv:2304.11277, 2023, doi:10.48550/arXiv.2304.11277.
+\bibitem{ref17} N. Houlsby et al., "Parameter-Efficient Transfer Learning for NLP," in Proc. ICML, 2019.
+\bibitem{ref18} M. Andoorveedu, Z. Zhu, B. Zheng, and G. Pekhimenko, "Tempo: Accelerating Transformer-Based Model Training through Memory Footprint Reduction," arXiv:2210.10246, 2022, doi:10.48550/arXiv.2210.10246.
+\bibitem{ref19} S. Shanmugavelu et al., "Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications," arXiv:2408.05148, 2024, doi:10.48550/arXiv.2408.05148.
+\bibitem{ref20} Z. Zhang et al., "Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch," arXiv:2511.17826, 2025, doi:10.48550/arXiv.2511.17826.
+\bibitem{ref21} H. Wang et al., "TEMP: A Memory Efficient Physical-aware Tensor Partition-Mapping Framework on Wafer-scale Chips," arXiv:2512.14256, 2025, doi:10.48550/arXiv.2512.14256.
+\bibitem{ref22} Z. Huang, S. Fan, C. Tang, X. Lin, S. Deng, and Y. Liu, "Hecaton: Training Large Language Models with Scalable Chiplet Systems," arXiv:2407.05784, 2024, doi:10.48550/arXiv.2407.05784.
+\bibitem{ref23} A. Parashar et al., "Timeloop: A Systematic Approach to DNN Accelerator Evaluation," in Proc. IEEE ISPASS, 2019.
+\bibitem{ref24} W. X. Zhao et al., "A Survey of Large Language Models," arXiv:2303.18223, 2023, doi:10.48550/arXiv.2303.18223.
+\bibitem{ref25} Llama 3 Team, "The Llama 3 Herd of Models," arXiv:2407.21783, 2024, doi:10.48550/arXiv.2407.21783.
 \end{thebibliography}
 \end{document}

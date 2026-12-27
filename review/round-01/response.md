@@ -170,3 +170,48 @@ ALCF 写 **750 TOPS INT8 / 188 TFLOPS FP16 @ 900 MHz**。
 
 `paper/`、`model/`、`experiments/`、`figures/`、`docs/` 均未修改；只新建/移动了 `review/` 的流程文件。
 下一次提交会把上述 fix 放在单独 commit，再请审阅者做 R2。
+
+---
+
+## 7. R1 施工记录（2026-12-27，施工后补记）
+
+按用户决定：**576 一个不留**（论文、图、脚本全部移除），**比较只用 GPU 与 LPU/TSP 的成本与性能**。
+
+### 7.1 已改（本轮 commit）
+
+- **B1**：摘要 `%` 已转义并重新编译，`pdftotext` 复核摘要数字完整。
+- **B2/M1**：采用「删除」而不是改写 70B 数字：摘要/§I/贡献1/§III-F/§IV/Limitations/Conclusion 全部去掉
+  「reproduces a published 576-chip deployment to 1.8%」；§III-F 改名 *Internal checks*，
+  明说无外部训练部署可验。**576 在全文 0 次**。
+- **M2**：`T_compute`/`T_mem` 改用 `N_u = stages·tp·dp ≤ N`；重跑全部实验；「五倍内存 3%」→「四倍内存 ≈9%」。
+- **M3**：删除 174.7B 与 “grid extended to 1T” 两个说法，删除 `exp12_gpu_ceiling.py`（不可复现的二分）。
+- **M4**：剥洋葱固定 layout (32,8,4)、N=1024 重算。**结论随之修正**：固定 layout 下最终瓶颈是
+  A（激活，82%），不是冻结权重 W（16%）；原文「floor is W」的断言已改写。
+- **M5**：§V-K 补 setup（2 层 ReLU MLP，batch16/32→64→8，numpy float32 CPU，seed 0，20 步，
+  `np.array_equal`），并限定为 sanity check；Limitations 措辞已对齐。
+- **M6**：`modelcfg.py` f-string 修复；README 版本/requirements 待补（见 §7.2）。
+- **M7**：按首次出现重排全部引用（1..25 升序）。
+- **M8**：arXiv 条目补 `doi:10.48550/arXiv.*`（部分）。
+- **M9**：按 188 TFLOPS FP16 重跑；`mac_per_s` 184e12→94e12；所有派生数字更新
+  （peak →5.26×, 43% MFU→2.26×, 交叉点 19.0%; $/FLOP 1.9×/4.4×; energy 2.13 pJ etc.）。
+- **N1-N18**：除 N15 待核、M8 部分外均已改（keywords、Table VII 引用、per-area、MFU 不对称说明、
+  tok_rep 定义、图上 E 标签去除、仓库 URL、TSPP→TEMP、35→34× 等）。
+
+### 7.2 未完成（R2 前说明）
+
+- **N15**：a_tok 公式出自 [11] 还是 [16]，尚未核对（状态保持 Verify）。
+- **M8 部分**：会议条目的卷/期/页尚未补（arXiv DOI 已补）；[13] 年份/URL 待补。
+- requirements.txt / README Python 版本：M6 的剩余部分。
+
+### 7.3 数字变化（因为 M9/M2/N=1024）
+
+- 6.74B Full+Adam 预算：W23/G23/**O137**/A7/Buf46（capacity %），O 占 58%
+- 18 技术：Full+Adam 1.74B；8-bit/Adafactor/ZeRO-1 3.10B；ZeRO-2/3 6.74B；
+  ZeRO-3+Adafactor 13.02B；LoRA+ZeRO-3 65.28B
+- 交互：整体相乘误差 29.0%，按项 7.9%（12/15 exact）
+- Pareto：850 可行 / 6 前沿点；54.2%@156.7ms ↔ 13.0%@171.0ms
+- MFU：peak 5.26×（H100 快），43% → 2.26×，38% → 2.00×，交叉 19.0%
+- 成本：$/FLOP 1.9×（MFU 43% → 4.4×）、34.7× capacity、5.7× power
+- 能量：2.13 pJ/FLOP（LPU），0.71/1.26（H100 TDP/系统）
+
+（所有数字来自重新跑的 `experiments/exp*.py`；`model/validate.py` V1/V3 通过，V2 已删。）

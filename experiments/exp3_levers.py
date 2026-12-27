@@ -51,9 +51,6 @@ def main():
         yy = [y if y < INF else np.nan for y in ys]
         ax.plot(Ps, yy, ls=ls, color=col, marker='o', ms=4, lw=1.8, label=name)
 
-    ax.axhline(576, color='#555', lw=1.0, ls=':')
-    ax.text(Ps[0], 576*1.12, '576 chips = Groq Llama-2-70B inference deployment',
-            fontsize=7.5, color='#555')
     ax.set_xscale('log'); ax.set_yscale('log')
     ax.set_xlabel('Model parameters (B)', fontsize=10)
     ax.set_ylabel('Minimum chips to fit one training step', fontsize=10)

@@ -5,11 +5,11 @@ FIGDIR = os.path.join(_HERE, '..', 'figures')
 os.makedirs(FIGDIR, exist_ok=True)
 """
 E12 · 编译器能省多少：把 A / G / Buf 全压到零（上界）
-       看 576 颗粒能否把 6.74B 全参数装下，以及上限能推到哪
+       看 1024 颗粒能否把 6.74B 全参数装下，以及上限能推到哪
 """
 import modelcfg, resmodel
 
-B, T, N = 2e6, 2048, 576
+B, T, N = 2e6, 2048, 1024
 cfgs = modelcfg.configs()
 c674 = [x for x in cfgs if abs(x['P']/1e9 - 6.74) < 0.01][0]
 
@@ -28,14 +28,14 @@ CASES = [
     ('+ 消掉梯度（G=0，LOMO 式立即更新）',  dict(buf_mult=0, act_scale=0, g_scale=0)),
 ]
 print("="*86)
-print("E12 · 编译器上界：6.74B 全参数在 576 颗上能不能装下？")
+print("E12 · 编译器上界：6.74B 全参数在 1024 颗上能不能装下？")
 print("="*86)
 for nm, kw in CASES:
     HW = hw(**kw)
     n = resmodel.chips_needed(c674, 'full_fp16', T, None, True, B, 8,
                               'adam_fp32', 'none', hw=HW)
     mx = max_model(HW)
-    print(f"{nm:<32} 6.74B 需要 {n:>6} 颗   576 颗上限 {mx:>6.2f}B")
+    print(f"{nm:<32} 6.74B 需要 {n:>6} 颗   1024 颗上限 {mx:>6.2f}B")
 
 print()
 print("对照：6.74B 全参数 + ZeRO-3 在各种 Buf 假设下需要多少颗")

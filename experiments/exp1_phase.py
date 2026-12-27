@@ -72,17 +72,11 @@ def main():
                     ax.text(ci, mi, f"{v:,.0f}", ha='center', va='center',
                             fontsize=5.8,
                             color='white' if np.log10(v) < 2.3 else 'black')
-        # 576 颗等值线（Groq 公开部署规模）
-        if data.min() < np.log10(576) < data.max():
-            ax.contour(data, levels=[np.log10(576)], colors='red',
-                       linewidths=1.6, linestyles='--')
     cax = fig.add_axes([0.92, 0.28, 0.012, 0.45])
     fig.colorbar(img, cax=cax, label='log10(min chips)')
 
     fig.suptitle(f'Phase diagram: chips required to fit one training step '
-                 f'(global batch {B_TOKENS/1e6:.0f}M tokens, microbatch optimized)\n'
-                 f'red dashed contour = 576 chips, i.e. the chip count Groq uses '
-                 f'to *serve* Llama-2-70B for inference',
+                 f'(global batch {B_TOKENS/1e6:.0f}M tokens, microbatch optimized)',
                  fontsize=11, linespacing=1.5)
     plt.savefig(os.path.join(FIGDIR, 'fig06_phase.pdf'), bbox_inches='tight')
     print("-> fig06_phase.png")
@@ -101,20 +95,4 @@ def main():
             line += f"{grid[mi,ci,ti]:>16,.0f}"
         print(line)
 
-    # 边界：超过 576 颗（Groq 公开部署规模）就别想了
-    print()
-    print("="*92)
-    print("边界：用 576 颗芯片（Groq 公开部署规模）最多能训多大？")
-    print("="*92)
-    for ti, T in enumerate(SEQ_LENS):
-        out = []
-        for mi, mode in enumerate(MODES):
-            ok = [cfgs[ci]['P'] for ci in range(len(cfgs)) if grid[mi,ci,ti] <= 576]
-            out.append(f"{LABEL[mode]}: {(max(ok)/1e9 if ok else 0):.2f}B")
-        print(f"  T={T:>6}: " + " | ".join(out))
 
-    np.save(os.path.join(FIGDIR, 'phase_grid.npy'), grid)
-    return grid
-
-if __name__ == "__main__":
-    main()

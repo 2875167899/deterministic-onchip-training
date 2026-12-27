@@ -37,7 +37,8 @@ def configs():
     return sorted(out, key=lambda c: c['P'])
 
 if __name__ == "__main__":
-    print(f"{'参数量':>10}{'L':>5}{'H':>6}{"H'":>8}{'N':>4}{'H\'/H':>7}")
+    hq = "H'"
+    print(f"{'参数量':>10}{'L':>5}{'H':>6}{hq:>8}{'N':>4}{hq+'/H':>7}")
     print("-"*44)
     for c in configs():
         print(f"{c['P']/1e9:>9.2f}B{c['L']:>5}{c['H']:>6}{c['Hp']:>8}{c['N']:>4}{c['Hp']/c['H']:>7.2f}")

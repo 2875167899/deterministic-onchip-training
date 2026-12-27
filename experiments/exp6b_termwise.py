@@ -9,7 +9,7 @@ E5b · 用「按项分解」模型检验交互：比「整体相乘」更准吗�
 """
 import itertools, modelcfg, resmodel
 
-B, T, N, M = 2e6, 2048, 576, 488
+B, T, N, M = 2e6, 2048, 1024, 488
 c = modelcfg.configs()[7]
 KEYS = ['W', 'G', 'O', 'A', 'Buf']
 

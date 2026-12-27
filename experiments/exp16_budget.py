@@ -5,14 +5,14 @@ FIGDIR = os.path.join(_HERE, '..', 'figures')
 os.makedirs(FIGDIR, exist_ok=True)
 """
 E1 · 内存预算分解：对 11 个模型规模，画 W/G/O/A/Buf 的堆叠柱
-      （576 颗，Full + Adam，取最省内存的 layout/m）
+      （1024 颗，Full + Adam，取最省内存的 layout/m）
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 
-B, T, N = 2e6, 2048, 576
+B, T, N = 2e6, 2048, 1024
 cfgs = modelcfg.configs()
 CAP = resmodel.HW['sram_bytes']
 
@@ -45,7 +45,7 @@ ax.set_xticks(range(len(Ps)))
 ax.set_xticklabels([f"{p:.2f}" for p in Ps], rotation=45, fontsize=7.5)
 ax.set_xlabel('Model parameters (B)', fontsize=10)
 ax.set_ylabel('Memory required (% of 231 MB per chip)', fontsize=10)
-ax.set_title('E1: training memory budget decomposition (576 chips, Full + Adam, bf16)', fontsize=10)
+ax.set_title('Training memory budget decomposition (1024 chips, Full + Adam, FP16)', fontsize=10)
 ax.legend(fontsize=8, ncol=5)
 ax.set_yscale('log')
 ax.set_ylim(30, 1e5)

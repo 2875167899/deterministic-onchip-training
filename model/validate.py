@@ -44,16 +44,6 @@ def V1():
 
     print(f"  → V1 {'通过 ✓' if ok else '失败 ✗'}"); return ok
 
-def V2():
-    print(); print("="*72); print("V2 · 对账 Groq 576 颗（纯推理）"); print("="*72)
-    c = modelcfg.configs()[-1]; sram=resmodel.HW['sram_bytes']
-    r={}
-    for b_w,n in [(1,'int8'),(2,'bf16')]:
-        need=c['P']*b_w/sram; r[n]=576/need
-        print(f"  {c['P']/1e9:.1f}B {n:5s}: 最少 {need:6.0f} 颗 → 576 = {576/need:.2f}×")
-    print("  ★ bf16: 566 颗 vs 576 颗，差 1.8%")
-    print(f"  → V2 {'通过 ✓' if 0.9<r['bf16']<1.15 else '失败 ✗'}"); return 0.9<r['bf16']<1.15
-
 def V3():
     print(); print("="*72); print("V3 · 逐项手算对照"); print("="*72); ok=True
     c=modelcfg.configs()[7]; N,B,T,m=512,2e6,2048,64; lay=(16,8,4)
@@ -69,5 +59,5 @@ def V3():
     print(f"  → V3 {'通过 ✓' if ok else '失败 ✗'}"); return ok
 
 if __name__=="__main__":
-    a=V1(); b=V2(); cc=V3()
-    print(); print(f"总判定：V1 {'✓' if a else '✗'}   V2 {'✓' if b else '✗'}   V3 {'✓' if cc else '✗'}")
+    a=V1(); cc=V3()
+    print(); print(f"总判定：V1 {'✓' if a else '✗'}   V3 {'✓' if cc else '✗'}")

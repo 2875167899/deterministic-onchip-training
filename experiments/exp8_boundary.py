@@ -51,12 +51,10 @@ fig, ax = plt.subplots(figsize=(8.6, 4.8))
 Ps = [c['P']/1e9 for c in cfgs]
 for (name, *_), col in zip(PACKAGES, ['#999','#1f77b4','#2ca02c','#ff7f0e','#9467bd','#d62728','#8c564b']):
     ax.plot(Ps, data[name], marker='o', ms=3.5, lw=1.6, label=name)
-ax.axhline(576, color='k', ls=':', lw=1)
-ax.text(Ps[0], 620, '576 chips (reference configuration)', fontsize=7.5)
 ax.set_xscale('log'); ax.set_yscale('log')
 ax.set_xlabel('Model parameters (B)', fontsize=10)
 ax.set_ylabel('Minimum chips', fontsize=10)
-ax.set_title(f'E7: corrected training boundary (batch {B/1e6:.0f}M, T={T}, microbatch optimized)',
+ax.set_title(f'Training boundary (batch {B/1e6:.0f}M, T={T}, microbatch optimized)',
              fontsize=10.5)
 ax.legend(fontsize=7, loc='upper left')
 ax.grid(alpha=.3, which='both')
@@ -64,12 +62,4 @@ plt.tight_layout()
 plt.savefig(os.path.join(FIGDIR, 'fig08_boundary.pdf'))
 print("\n-> fig08_boundary.png")
 
-# 576 颗下最高能训多大
-print()
-print("="*72)
-print("参考配置 576 颗下各组合能训的最大模型")
-print("="*72)
-for name, *_ in PACKAGES:
-    ys = data[name]
-    ok = [Ps[i] for i in range(len(Ps)) if not np.isnan(ys[i]) and ys[i] <= 576]
-    print(f"  {name:<26} {max(ok) if ok else 0:>6.2f}B")
+

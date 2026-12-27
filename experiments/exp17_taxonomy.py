@@ -12,7 +12,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 
-B, T, N = 2e6, 2048, 576
+B, T, N = 2e6, 2048, 1024
 c = [x for x in modelcfg.configs() if abs(x['P']/1e9 - 6.74) < 0.01][0]
 KEYS = ['W', 'G', 'O', 'A', 'Buf']
 
@@ -60,7 +60,7 @@ ax.set_yticks(range(len(TECH))); ax.set_yticklabels([t[0] for t in TECH], fontsi
 for i in range(mat.shape[0]):
     for j in range(mat.shape[1]):
         ax.text(j, i, f"{mat[i,j]:.2f}", ha='center', va='center', fontsize=6.5)
-ax.set_title('E2: per-term reduction factor (relative to baseline; <1 = reduced)', fontsize=9)
+ax.set_title('Per-term reduction factor (relative to baseline; <1 = reduced)', fontsize=9)
 plt.colorbar(im, ax=ax, label='log10(factor)')
 plt.tight_layout()
 plt.savefig(os.path.join(FIGDIR, 'fig02_taxonomy.pdf'))

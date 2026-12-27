@@ -17,7 +17,7 @@ PKGS = [('Full+Adam', 'full_fp16', 'adam_fp32', 'none'),
         ('Full+ZeRO3+Adafactor', 'full_fp16', 'adafactor', 'zero3'),
         ('LoRA+ZeRO3', 'lora16_fp16', 'adam_fp32', 'zero3'),
         ('LoRA+ZeRO3+int8', 'lora16_int8', 'adam_fp32', 'zero3')]
-NS = [100, 576]
+NS = [100, 1024]
 
 def min_sram(c, mode, opt, shard, N):
     lo, hi = 1e6, 100e9

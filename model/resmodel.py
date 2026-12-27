@@ -18,10 +18,10 @@ import modelcfg, math
 HW = dict(
     macc=409_600, freq=0.9e9, sram_bytes=220*1024*1024, sram_bw=55*2**40,
     plane_dim=320, links_per_chip=4, link_bytes=320,
-    # v7.3 修正：本文所有模式计算精度是 bf16；TSP 的 bf16 峰值是 368 TFLOPS
-    #        (= 184e12 MAC/s)，不是 737 TOPS(int8)。原来把它当 bf16 用错了。
-    mac_per_s=184e12,
-    power_w=400.0,   # 系统级功耗/芯片（SemiAnalysis 拆解：230 kW / 576 颗）
+    # 官方公开规格：750 TOPS INT8 / 188 TFLOPS FP16 @ 900 MHz。
+    # 本文按 FP16 计：188 TFLOPS = 94e12 MAC/s。
+    mac_per_s=94e12,
+    power_w=400.0,   # 系统级功耗/芯片（SemiAnalysis 拆解估算）
     # 片间链路带宽（每芯片）：4 条 × 320 B/cycle × 0.9 GHz
     link_bw=4*320*0.9e9,
 )
@@ -80,7 +80,7 @@ def layouts(N, L, tp_max=TP_MAX):
     """
     枚举合法布局，允许**用不满 N 颗**（工程现实：有些芯片可以空着）。
     v7.1 修正：原版要求 stages·tp·dp == N，导致 N 增大反而可行布局变少
-    （例：N=576 可用 24×8×3，N=1024 反而排不出），与非单调的假象。
+    （若不这样，N 变大反而可能排不出布局，出现非单调的假象）。
     现在：对每个 (stages, tp) 取 dp = floor(N/(stages·tp))。
     """
     out = []
@@ -127,6 +127,7 @@ def resource(c, mode, N, B_tokens, T, m, ckpt=True, layout=None,
     sg = dp if shard in ('zero2', 'zero3') else 1
     so = dp if shard in ('zero1', 'zero2', 'zero3') else 1
     per = stages * tp
+    chips_used = stages * tp * dp
 
     b_o = OPTIMIZERS[optimizer]['b_o']
 
@@ -149,7 +150,7 @@ def resource(c, mode, N, B_tokens, T, m, ckpt=True, layout=None,
     # ---- C2 算力 ----
     r = 1 if ckpt else 0
     macs = B_tokens * (P * (3+r) + 2 * L * T * H * (1+r))
-    T_compute = macs / (N * hw['mac_per_s'] * hw.get('mfu', 1.0)) / util / (1 - bubble)
+    T_compute = macs / (chips_used * hw['mac_per_s'] * hw.get('mfu', 1.0)) / util / (1 - bubble)
 
     # ---- C3 通信 ----
     bw = hw['link_bw']
@@ -166,7 +167,7 @@ def resource(c, mode, N, B_tokens, T, m, ckpt=True, layout=None,
     T_comm = (tp_bytes + pp_bytes + dp_bytes + zero3_bytes) / bw
 
     # ---- C4 片内带宽 ----
-    T_mem = hw.get('mem_reads', 3) * P * b_w / N / hw['sram_bw']
+    T_mem = hw.get('mem_reads', 3) * P * b_w / chips_used / hw['sram_bw']
 
     T_step = max(T_compute, T_comm, T_mem)
     binding = ('compute' if T_step == T_compute else

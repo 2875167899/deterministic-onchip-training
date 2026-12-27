@@ -5,26 +5,23 @@ FIGDIR = os.path.join(_HERE, '..', 'figures')
 os.makedirs(FIGDIR, exist_ok=True)
 """
 E4 · 剥洋葱：每一步打掉当前占比最大的那项，看它迁移到哪
-固定：模型 6.74B，576 颗芯片（参考配置），批 2M，T=2048
+固定：模型 6.74B，1024 颗芯片，布局固定 (32,8,4)，批 2M，T=2048
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 
-B, T, N = 2e6, 2048, 576
+B, T, N = 2e6, 2048, 1024
 c = modelcfg.configs()[7]   # 6.74B
 M = 488
 
 
+LAYOUT = (32, 8, 4)   # fixed layout for every step (product = N = 1024)
+
 def eval_cfg(mode, opt, shard):
-    """对所有合法布局取占用内存最小的那个"""
-    best = None
-    for lay in resmodel.layouts(N, c['L'], 8):
-        r = resmodel.resource(c, mode, N, B, T, M, True, lay, 8, opt, shard)
-        if best is None or r['mem_total'] < best['mem_total']:
-            best = r
-    return best
+    """所有 step 用同一个固定 layout，不再逐步换 layout"""
+    return resmodel.resource(c, mode, N, B, T, M, True, LAYOUT, 8, opt, shard)
 
 
 # 剥洋葱序列
@@ -72,7 +69,7 @@ ax.axhline(resmodel.HW['sram_bytes']/1e6, color='k', ls='--', lw=1.2,
 ax.set_xticks(xs)
 ax.set_xticklabels(labels, rotation=20, fontsize=8)
 ax.set_ylabel('Peak memory per chip (MB)', fontsize=10)
-ax.set_title(f'Peeling the onion: 6.74B model, reference configuration ({N} chips), batch {B/1e6:.0f}M, T={T}',
+ax.set_title(f'Peeling the onion: 6.74B model, N={N} chips, layout (32,8,4), batch {B/1e6:.0f}M, T={T}',
              fontsize=10.5)
 ax.legend(fontsize=7.5, ncol=6, loc='upper right', frameon=False)
 ax.grid(axis='y', alpha=.3)
