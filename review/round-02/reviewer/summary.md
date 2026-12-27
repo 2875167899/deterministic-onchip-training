@@ -1,6 +1,6 @@
 # Round 2 审阅总结（合作者写）
 
-- 审阅快照：`b3cccaa`
+- 审阅快照：`62f12cf`
 - R1 复核结果：29 条中 ✓ __ / ✗ __ / 部分 __
 - 本轮新问题：Blocker __ · Major __ · Minor __ · Nit __
 - 总体判断：Ready / Minor revision / Major revision / Reject

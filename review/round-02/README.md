@@ -1,6 +1,6 @@
 # Round 2 审阅说明（给合作者）
 
-- **审阅快照**：commit `b3cccaa`（2026-12-27）
+- **审阅快照**：commit `62f12cf`（2026-12-27；此后只有 `review/` 文档改动）
 - **审阅对象**：`paper/paper.tex`、`paper/paper.pdf`、`model/`、`experiments/`、`figures/`
 - **你要做三件事**：
   1. **A. 复核 R1 的 29 条**（见 §2 与 `reviewer/recheck.md`）
@@ -26,7 +26,7 @@
 - **M7**：按出现顺序重排引用（1..25 升序）。
 - **M8**：[1][2][8][17][23] 补页码；[2] 作者更正为 **S. Singh**；[13] 补 2020+URL；[19] 6 位作者列全；[25] 改 “Llama Team, AI@Meta”；arXiv 加 DOI。
 - **N15**：`a_tok` 公式引用改为 **[11]**（Korthikanti）。
-- 新增：§I **Why this matters**、§VI-C **Chip count: latency, not cost**、**Fig. 10**（N-scaling）、**Table VIII**（N 敏感性）。
+- 新增：§I **Why this matters**；§IV 改名 **Evaluation Setup**；chip-count 段 + **Fig. 10** 移入 §V 新小节 **L. Chip-count scaling**；**Table VIII**（N 敏感性）。§VI-C 现在是四条 design rules（第 (iv) 条回指 §V-L）。
 
 ---
 
@@ -153,7 +153,7 @@
 - 新编号：`M10, M11, …` / `N19, N20, …`；**不复用旧号**。
 - 严重度：Blocker / Major / Minor / Nit。
 - 每条都要能落到位置（文件+行号 / 图号 / 表号 / 节号）。
-- `review/round-02/reviewer/summary.md` 顶部写：`审阅快照: b3cccaa`。
+- `review/round-02/reviewer/summary.md` 顶部写：`审阅快照: 62f12cf`。
 
 ---
 
