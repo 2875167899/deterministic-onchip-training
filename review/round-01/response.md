@@ -255,3 +255,9 @@ compute-bound 区间内 $T_{step}\propto 1/N$，而 $N\cdot p\cdot T_{step}$ 基
 - **M5**：Limitations 改为 “did not train a decoder model (the equivalence check in §V-K uses a two-layer MLP)”。
 
 （以上都随本次 commit 推送。）
+
+---
+
+## 10. 意义（so what）补写
+
+§I 贡献前新增一段 “Why this matters”：把可执行的问题（哪些 model/tech/chip-count 组合可用、每芯片 SRAM 需求、编译器可回收哪些项）讲清楚；明确可兼容的工作点是 small models / fine-tuning，以及要补的缺口（per-dollar SRAM 或更小的训练状态）。

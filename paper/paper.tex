@@ -95,6 +95,17 @@ not change the arithmetic; we verify this by showing that recomputation
 reproduces gradients bit-exactly and that two runs of the same
 configuration are bitwise identical.
 
+\textbf{Why this matters.} For an architect or a user the actionable
+question is not whether such a machine can train ``in principle'', but
+which (model, technique, chip count) settings fit and what would have to
+change otherwise. Our account answers this directly: it gives the
+feasibility boundary, the per-chip SRAM a target model requires, and the
+terms a compiler or algorithm must reduce. For this class of device the
+answers are concrete: optimizer state dominates the budget, the
+compatible operating point is small models or fine-tuning rather than
+full-parameter training at scale, and closing that gap requires either
+more SRAM per dollar or a smaller training state.
+
 This paper makes four contributions.
 
 \begin{enumerate}
