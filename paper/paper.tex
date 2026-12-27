@@ -829,6 +829,17 @@ shard.
 versa}: recomputation (+36\% time), microbatch choice (an interior
 optimum), buffer reuse, and per-layer immediate updates are its levers.
 
+\textbf{Chip count: latency, not cost.} With the model and technique
+stack fixed, step time in the compute-bound regime falls as $1/N$ while
+the dollar cost of a step ($N\cdot p\cdot T_{\mathrm{step}}$) stays
+essentially constant; the chip count therefore buys latency, not
+per-dollar throughput. For 6.74B LoRA + ZeRO-3, raising $N$ from 256 to
+4096 reduces the step from 2329 to 146\,ms with $N\,T_{\mathrm{step}}$
+constant at $5.96\times10^{5}$ chip$\cdot$ms. What $N$ does set is the
+feasibility floor $N_{\min}$ (Figs. 1 and 6); above it, the
+cost/performance comparison reduces to the per-dollar metrics of
+Table II.
+
 \hypertarget{d.-where-the-design-point-sits}{%
 \subsection{Where the design point
 sits}\label{d.-where-the-design-point-sits}}

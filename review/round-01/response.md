@@ -229,3 +229,10 @@ N 是模型的自由参数；1024 是 **illustrative slice**，不是 benchmark/
 
 审稿人若接受 “illustrative + N-sweep”，就可以过；如果要求“来自真实系统的 N”，
 那只能回到我们已删掉的那条推理部署来源——按用户决定不再使用。
+
+### 8.1 N 与成本/性能
+
+§VI-C 末尾加了一段 “Chip count: latency, not cost”：
+compute-bound 区间内 $T_{step}\propto 1/N$，而 $N\cdot p\cdot T_{step}$ 基本恒定
+（6.74B LoRA+ZeRO-3：N=256→4096 时 2329→146 ms，乘积恒为 5.96e5 chip·ms）。
+即 **N 买的是延迟，不是每美元吞吐**；N 真正决定的是可行性下限 N_min（Figs.1/6）。
