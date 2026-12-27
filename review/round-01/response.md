@@ -269,3 +269,5 @@ compute-bound 区间内 $T_{step}\propto 1/N$，而 $N\cdot p\cdot T_{step}$ 基
 页数限制取消后补：`exp22_n_cost.py` → `figures/fig10_ncost.pdf`，放在 §VI-C 芯片数段落旁。
 左：log-log T_step vs N（1/N 参考线）；右：N_u·T_step 与每步能量（常数）。
 caption 自明。
+
+> 结构微调（R2 说明前）：§IV 由 “EXPERIMENTAL SETUP” 改名 “EVALUATION SETUP”；§VI-C 的 chip-count 段连同 Fig.10 移入 §V 新小节 “L. Chip-count scaling (Fig. 10)”；§VI-C 改为四条 rules 的第 (iv) 条并回指 §V-L。

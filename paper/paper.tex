@@ -145,7 +145,7 @@ This paper makes four contributions.
 
 The rest of the paper is organized as follows. Section~\ref{related-work} reviews
 related work. Section~\ref{resource-model} develops the resource model, and Section~\ref{experimental-setup}
-describes the experimental setup. Section~\ref{results} reports the results. Section~\ref{design-implications} discusses design implications, Section~\ref{limitations} states limitations and
+describes the evaluation setup. Section~\ref{results} reports the results. Section~\ref{design-implications} discusses design implications, Section~\ref{limitations} states limitations and
 Section~\ref{conclusion} concludes.
 
 \hypertarget{related-work}{%
@@ -365,7 +365,7 @@ predictions have no external validation; the model is analytic and its
 correctness rests on these internal checks.
 
 \hypertarget{experimental-setup}{%
-\section{EXPERIMENTAL SETUP}\label{experimental-setup}}
+\section{EVALUATION SETUP}\label{experimental-setup}}
 
 \textbf{Models.} We use eleven dense decoder-only Transformer
 configurations spanning almost three orders of magnitude, 0.08B to 65.28B
@@ -760,6 +760,33 @@ direction holds but the numerical threshold is not met; ``launch'' in H8
 means kernel-launch overhead.
 \normalsize
 
+\hypertarget{l.-chip-count-scaling}{%
+\subsection{Chip-count scaling (Fig.
+10)}\label{l.-chip-count-scaling}}
+
+\textbf{Chip count: latency, not cost.} With the model and technique
+stack fixed, step time in the compute-bound regime falls as $1/N$ while
+the dollar cost of a step ($N\cdot p\cdot T_{\mathrm{step}}$) stays
+essentially constant; the chip count therefore buys latency, not
+per-dollar throughput. For 6.74B LoRA + ZeRO-3, raising $N$ from 256 to
+4096 reduces the step from 2329 to 146\,ms with $N\,T_{\mathrm{step}}$
+constant at $5.96\times10^{5}$ chip$\cdot$ms. What $N$ does set is the
+feasibility floor $N_{\min}$ (Figs. 1 and 6); above it, the
+cost/performance comparison reduces to the per-dollar metrics of
+Table II.
+Fig. 10 shows the same scaling over $N=128$--4096: step time follows
+$1/N$, while $N_uT_{\mathrm{step}}$ and the energy per step are constant.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig10_ncost.pdf}
+\caption{Chip-count scaling for 6.74B LoRA+ZeRO-3 (batch 2M, T=2048): step time
+falls as $1/N$ (left); the cost-proxy $N_uT_{\mathrm{step}}$ and the energy per
+step are constant (right). The chip count buys latency, not per-dollar
+throughput.}
+\label{fig:ncost}
+\end{figure}
+
 \hypertarget{design-implications}{%
 \section{DESIGN IMPLICATIONS}\label{design-implications}}
 
@@ -820,7 +847,7 @@ short of fitting.
 \hypertarget{c.-design-rules}{%
 \subsection{Design rules}\label{c.-design-rules}}
 
-Three rules follow from the audit.
+Four rules follow from the audit.
 
 \emph{(i) Parameter sharding must be supported.} Without it, per-chip
 weights alone require $16P/(L\,\mathrm{tp}_{\max})$; for 6.74B that is 421
@@ -840,28 +867,11 @@ shard.
 versa}: recomputation (+36\% time), microbatch choice (an interior
 optimum), buffer reuse, and per-layer immediate updates are its levers.
 
-\textbf{Chip count: latency, not cost.} With the model and technique
-stack fixed, step time in the compute-bound regime falls as $1/N$ while
-the dollar cost of a step ($N\cdot p\cdot T_{\mathrm{step}}$) stays
-essentially constant; the chip count therefore buys latency, not
-per-dollar throughput. For 6.74B LoRA + ZeRO-3, raising $N$ from 256 to
-4096 reduces the step from 2329 to 146\,ms with $N\,T_{\mathrm{step}}$
-constant at $5.96\times10^{5}$ chip$\cdot$ms. What $N$ does set is the
-feasibility floor $N_{\min}$ (Figs. 1 and 6); above it, the
-cost/performance comparison reduces to the per-dollar metrics of
-Table II.
-Fig. 10 shows the same scaling over $N=128$--4096: step time follows
-$1/N$, while $N_uT_{\mathrm{step}}$ and the energy per step are constant.
+\emph{(iv) Chip count buys latency, not cost.} In the compute-bound
+regime step time falls as $1/N$ while the dollar cost of a step stays
+constant (Section~\ref{l.-chip-count-scaling}); what $N$ sets is the
+feasibility floor $N_{\min}$.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig10_ncost.pdf}
-\caption{Chip-count scaling for 6.74B LoRA+ZeRO-3 (batch 2M, T=2048): step time
-falls as $1/N$ (left); the cost-proxy $N_uT_{\mathrm{step}}$ and the energy per
-step are constant (right). The chip count buys latency, not per-dollar
-throughput.}
-\label{fig:ncost}
-\end{figure}
 
 \hypertarget{d.-where-the-design-point-sits}{%
 \subsection{Where the design point
