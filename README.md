@@ -3,7 +3,7 @@
 Artifact for the mini-project paper of the same title:
 
 > **Resource Accounting and Design-Space Analysis for Training on Deterministic On-Chip Accelerators**
-> `paper/paper.pdf` (10 pages, IEEE double-column, IEEEtran)
+> `paper/paper.pdf` (IEEE double-column, IEEEtran)
 
 The work quantifies the **training resource requirements** of a class of deterministic
 on-chip accelerators — no caches, no hardware arbitration, compile-time static

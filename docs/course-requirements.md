@@ -2,15 +2,15 @@
 
 > Summary of the official guide `12.3Mini-Project简介.pdf` that this paper follows.
 > The original slide deck is **not** redistributed here.
-> Note: the guide asks for **6 pages**; for this project the instructor approved a
-> **10-page** version (recorded 2026-12).
+> Note: the original guide asks for 6 pages; the instructor has since **removed the
+> page limit** (2026-12): the paper may be longer or shorter.
 
 ## Hard requirements
 
 - Individual or two-person team, with a clear division of work.
 - **English** throughout.
 - **IEEE double-column** format.
-- Page count: guide says **6 pages**; **instructor approved 10 pages** for this project.
+- Page count: **no limit** (instructor, 2026-12); the guide's six-page suggestion no longer applies.
 - Deadline: one week after the last lecture and lab.
 - Quality target: submission-ready for an IEEE conference/journal.
 - Weight: **50% of the course grade**.
@@ -54,7 +54,7 @@
 
 ## Pre-submission checklist (from the guide)
 
-- [ ] within the page limit (6 pages in the guide; **10 approved here**)
+- [ ] page count: no limit; check only that the layout has no overflow
 - [ ] IEEE double-column template
 - [ ] English throughout
 - [ ] figures/tables clear, captions self-explanatory
