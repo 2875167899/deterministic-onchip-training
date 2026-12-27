@@ -1,0 +1,172 @@
+# Round 1 — 作者回应（作者：Zhao Xingyu, Yao Linxi）
+
+- 审阅快照：commit `96b6780`（审阅文件随 `04b73a1` 入库）
+- 回应日期：2026-12-27
+- **本轮不施工**：以下全部是「决定 + 计划」，`paper/ model/ experiments/` 本轮未改。
+- 决定总览：29 条编号意见 = Accepted 26 · Partially accepted 2 · Verify 1；另 1 条建议 Declined。
+- 全部细节见 `review/status.md`；本文件给「为什么这么定」。
+
+---
+
+## 0. 对 `summary.md` 的回应
+
+- 同意 **Major revision** 的判断；同意两条 Blocker（B1 摘要、B2 验证口径）都可在现有框架内修。
+- 同意「最有价值的一条」：把唯一的外部验证讲透（写清口径 + 小表），而不是让一个 1.8% 替它说话。→ **接受**，见 B2/M1 的计划。
+- reviewer 给的施工顺序我们基本照做（见 §5 排期）。
+
+---
+
+## 1. Blocker
+
+### B1 — Accepted
+
+确认：`paper.tex` 的 abstract 里 `1.8%` / `56%` / `7.5%` / `25.7%` 的 `%` 没有转义，LaTeX 其后半行当注释，
+PDF 渲染成 `1.8five families`、`566.74B`、`7.5model`，reviewer 说的三处都对。
+
+计划：
+- `paper.tex` L24/26/28 的 `%` 全部改 `\%`；
+- 全文做一次 lint：`grep -nP '(?<!\\)%' paper/paper.tex`，排除 pandoc 生成的 `{%` 行尾；
+- 重编译 2 遍 + `pdftotext` 抽 Abstract 比对预期文本（241 词，数字完整），
+- 以后每次 PR 都跑这个比对。
+
+### B2 — Accepted（采用「如实报告 + 限定口径」方案）
+
+确认：`model/validate.py` 的 V2 用 `modelcfg.configs()[-1]`（65.28B, H'=22016）做 `P*b_w/sram`，不是 70B；
+576 这一部署事实全文没有引用。reviewer 给的三个数（566 / 607 / 679）与我的复算一致。
+
+选择（reviewer 第 2 条建议的第一种：如实按 70B 报告 + 写明代理配置）：
+
+- 保留 65.28B 代理，但把话说全：
+  - 65.28B 代理 → **566 颗**，相对 576 = **−1.7%**（576 颗为分母；旧文的“1.8%”是 (576−566)/566）；
+  - 70B（bf16）→ **607 颗（+5.4%）**；
+  - LLaMA-70B 形状（H'=28672，78.37B）→ **679 颗（+17.9%）**。
+- Abstract / §I 贡献 1 / §III-F / §IV 统一改成：**只对 W 项做校准**；不再写「reproduces the deployment to 1.8%」。
+- 补 576/70B 的出处：官方/第三方报道（例如 The Register 2024-08 的 Groq 576-LPU Llama-2-70B 报道），
+  在 §III-F 脚注标注来源与性质（第三方报道，不是厂商规格书）。
+- 加一张 3 行小表（或正文 inline），把上面三个数放在一起（照 reviewer 的建议）。
+
+---
+
+## 2. Major
+
+### M1 — Accepted
+同 B2。§III-F 改成 “this checks only the **weight-storage term** W; G/O/A/Buf are not validated
+against published data”，并把该小节标题从 Validation 改为 **Calibration of the weight-storage term**；
+Abstract/§I 的 “validated against a published deployment” 同步限定。
+
+### M2 — Accepted
+`T_compute` / `T_mem` 里的 `N` 改成实际使用的 `stages*tp*dp`；§I 与 §III-E 的 N 定义统一
+（N = 安装芯片数；有效芯片 = stages·tp·dp ≤ N）。
+- 重跑 exp7b / exp20 / exp11 及所有引用 step time 的句子；
+- 预期 “五倍内存 ≈3%” 改为 **≈8%**（reviewer 复算 80.71→87.37 ms）；
+- 注意 Pareo 点可能变化，Fig.5 需重画，正文数字同步。
+
+### M3 — Accepted
+- 新增 / 改写一个搜索脚本（按 L 枚举、按 H/H' 形状族）求「等花费（57 张 H100）下的最大模型」，
+  不依赖二分（`chips_needed` 对 N 非单调，reviewer 指出 exp12 的二分不成立）；
+- 用新脚本复核 174.7B：reviewer 给出 57 张约 **220B**（174.6B 只需 45 张）。**以重跑结果为准**改正文；
+- §IV 的 “grid extended to 1T” 要么真做出这个网格（进脚本），要么删掉这句话。
+
+### M4 — Accepted
+Fig.4 全部步骤固定同一个布局（计划 `24×8×3`，正好用满 576）重算；图内 / caption 写出 layout；
+正文 “剥洋葱” 的句子与数字同步。若想保留“每步最优 layout”，另加一张在附录作对照，不混在主线。
+预期数字（594/436/326/236/27/15）会变，重跑后再更新。
+
+### M5 — Partially accepted
+- 接受：在 §IV / §V-K 写明 setup（两层 ReLU MLP，B=16, D=32, H=64, O=8，numpy float32 CPU，
+  seed=0，20 步，`np.array_equal`），并把 Limitations 的 “we did not train a model” 改成
+  “we did not train a decoder model; the equivalence check uses a tiny MLP”；
+- 接受：把 §V-K 的结论限定为 “算术在重算/调度下不变”的 sanity check，不当作训练结论。
+- **不采纳**：本轮不把它升级成小 Transformer 训练。
+  理由：这一节要验证的命题是「调度变换不改变算术」（recompute ↔ 保存），
+  float32 CPU 上的受控 MLP 已能把该命题验到逐位；换成 Transformer 会引入新的实现变量，
+  且本文不主张收敛性/模型效果。**已明确在文中限定这是 toy check**。
+
+### M6 — Accepted
+- `modelcfg.py` L40 的嵌套引号 f-string 改成 3.10 可解析的写法；
+- README 的 “Python ≥ 3.8” 改成实际验证版本（reviewer 在 3.10 / 3.12 跑过；我们统一写 ≥3.10）；
+- 加 `requirements.txt`（numpy / matplotlib，带版本范围）；说明 `run_all.sh` 需 bash。
+
+### M7 — Accepted
+按首次出现顺序重排引用编号（reviewer 实测顺序：`1..14, 17..25, 16, 15`）。
+采用**全量重排**（不只是交换 15/16）：重排后按正文首次出现检查应为 1..25 升序。
+
+### M8 — Partially accepted
+- 接受：会议条目补 `pp. a–b` + DOI；arXiv 条目补 `10.48550/arXiv.xxxx.xxxxx`；
+  [13] Graphcore 补年份 + URL；[15] 作者改为 `Llama Team, AI@Meta`（或等效官方写法）；
+  [21] 题名改单数 `application`，6 位作者列全（不用 et al.）。
+- 部分接受：个别会议（如 ICLR）本身无页码；会尽量按公开书目补齐，补齐不了的在条目里注明。
+- 会在 R2 前用 DBLP/Crossref 逐条核（之前被 429 挡过，需要时用网页核）。
+
+### M9 — Accepted
+核过了：Hot Chips 34 的 TSP 资料写 **409,600 MACCs、~750 TOPS (Int8, 900 MHz)**；
+ALCF 写 **750 TOPS INT8 / 188 TFLOPS FP16 @ 900 MHz**。
+所以本文的 “409,600 MACs = 368 TFLOPS bf16” 是把 int8 的峰值除以 2 得的，**bf16/fp16 应为 188 TFLOPS**。
+- 改 `resmodel.HW` 的 `mac_per_s`：184e12 → **94e12**（188 TFLOPS FP16）；
+- 文中 bf16 的提法改为 **FP16**（公开规格给的是 FP16；bf16 未公开，正文写明取 FP16 规格）；
+- 所有由此派生的数字重跑重写：
+  - `T_compute` 翻倍；
+  - §V-I 的 peak 比 2.69× / MFU 曲线 / 交叉点；
+  - §V-H / Table II 的每美元 FLOPs（3.7× → ≈1.9×；8.7× → ≈4.35×）；
+  - 能效、每瓦数字。
+- 结论方向会变弱（“算力有优势”变“接近持平/略差”）；照实改，并在 §VI-D 重写设计含义。
+  int8 按 409,600×0.9 GHz×2 ≈ 737 TOPS（官方 ~750）保留。
+
+---
+
+## 3. Minor
+
+全部逐条接受，除 N15 待核：
+
+| ID | 决定 | 将会怎么改 |
+|---|---|---|
+| N1 | Accepted | abstract 后加 `\begin{IEEEkeywords} … \end{IEEEkeywords}` |
+| N2 | Accepted | §IV 引一句 “the swept ranges are listed in Table VII”（或与 VI 合并） |
+| N3 | Accepted | “four orders of magnitude” → “almost three orders of magnitude” |
+| N4 | Accepted | Table II 补一行 per-mm²（用已有 die 面积），或删掉 per-area 的声称；倾向补 |
+| N5 | Accepted | 正文明确 “TSP assumed at peak, only H100 deflated”；加 80%/90% 敏感性一句 |
+| N6 | Accepted | 加一句：Fig.4 用 m=488，§V-A/Table V 是 (layout,m) 最优；Table V caption 注明 “minimised over …” |
+| N7 | Accepted | Power/Price 的 provenance 改 “est.”（C 级）+ 脚注（SemiAnalysis 估算，非官方） |
+| N8 | Accepted | Table IV 加脚注：H1 的 70% 阈值、H2 的 ≥3× 口径、Partial 规则、H8 的 launch 定义 |
+| N9 | Accepted | 定义 `tok_rep = B/dp`；解释因子 4 与 /tp 的来源（all-reduce send/recv × fwd/bwd） |
+| N10 | Accepted | Table I “up to m×” → “up to m/stages×”，并注明 m>stages 才降 |
+| N11 | Accepted | “weights alone require 16P” → “the per-chip training state (16P for Adam)” |
+| N12 | Accepted | 删图内 “E1:/E2:” 等内部标题（重生成图） |
+| N13 | Accepted | §IV/Appendix B 加仓库 URL 与 numpy/matplotlib 版本 |
+| N14 | Accepted | “on-chip memory” → “memory (SRAM vs HBM)”，说明 HBM 是 off-chip |
+| N15 | **Verify** | 去核 Korthikanti [11] 是否给出 `20H+6H'+2TN_h`（也核 [16] 表号）；若出自 [11] 就改引用，R2 回报 |
+| N16 | Accepted | “35×” → “≈34×” |
+| N17 | Accepted | 正文 “TSPP [23]” → “TEMP [23]” |
+| N18 | Accepted | “measured effect” → “modelled effect”；全文统一 modelled/measured 用词 |
+
+---
+
+## 4. 不采纳的建议（1 条）
+
+**R1-Refs-1（refs-check 结论第 4 条）：2025–2026 的 7 条新文献偏多，建议减到 3–4 条并补 2–3 篇经典。**
+
+**Declined**，理由：
+- 课程要求是 15–25 篇，我们是 25 篇（正好上限）；删新文献不会提高“质量”评分，反而削弱 novelty 边界；
+- 这批 2025/26 的 DASH / RepDL / CertiSum / TauLang / TEMP 等是我们**最直接**的近邻工作（审稿人会问
+  “为什么不做 DASH 那类确定性调度”）；删掉它们，Related Work 的 gap 论证会变弱；
+- 若担心“偏新”，可以在 §II 补一句经典工作的定位（checkpointing 原始工作、ZeRO 等已在文内，[9][11][4]），
+  但不减新文献。
+- 需要的话我们在 R2 前可在 Related Work 里补一行经典来源评论（不增条目数）。
+
+## 5. 施工排期（下一轮提交前）
+
+1. B1（`%`）→ 重编译核 Abstract — 30 分钟
+2. B2/M1 口径 + 出处 + 小表 — 半天
+3. M2（N→stages·tp·dp）重跑 — 半天
+4. M4（固定布局）重跑 Fig.4 — 半天
+5. M3（H100 上限脚本/数字） — 半天
+6. M6（f-string/README/requirements） — 15 分钟
+7. M7/M8（引用重排 + 字段） — 1–2 小时
+8. M9（188 TFLOPS）全面重跑 — 半天～1 天
+9. N1–N18 — 1 小时
+10. 最终自检：validate + 20 exp + paper 重编译；数字逐一对表
+
+## 6. 本轮未改文件
+
+`paper/`、`model/`、`experiments/`、`figures/`、`docs/` 均未修改；只新建/移动了 `review/` 的流程文件。
+下一次提交会把上述 fix 放在单独 commit，再请审阅者做 R2。
