@@ -26,8 +26,8 @@ model configurations (0.08B–65.3B parameters), five families of memory-saving 
 and a three-dimensional parallel layout, we find that (i) optimizer state dominates the
 training memory budget (about 58\% for a 6.74B model), (ii) techniques are substitutable
 within one budget term but additive across terms — term-wise prediction has 7.9\% mean
-error versus 29.0\% for a multiplicative model — and (iii) a given chip budget supports a
-largest trainable model that grows from 1.74B with full-parameter Adam to 65.3B with
+error versus 29.0\% for a multiplicative model — and (iii) at an illustrative 1024-chip setting the
+largest trainable model grows from 1.74B with full-parameter Adam to 65.3B with
 LoRA and ZeRO-3. Comparing on cost rather than chip count, per dollar the accelerator
 offers 1.9$\times$ more FP16 FLOPs but 34.7$\times$ less on-chip memory than an H100. We
 close with per-chip SRAM requirements for target model sizes and an upper bound on what
@@ -384,6 +384,14 @@ single number is needed for concreteness we state the chip count in the
 caption; the model is a function of the chip count and the comparisons
 are the per-dollar figures.
 
+\textbf{Choice of N.} The chip count is a free parameter: the model is
+parameterised by it, and Figs. 1 and 6 are computed over $N$. Where a
+single setting is reported we use $N=1024$, a power of two that admits
+balanced layouts with $\mathrm{tp}\le 8$ (16$\times$8$\times$8,
+32$\times$8$\times$4, \dots); it is not a recommended system size.
+Table VIII shows that the ranking of the technique stacks is unchanged
+at $N=256,512,1024,2048$; only the ceiling moves.
+
 \textbf{Assumptions.} Every constant is labelled by origin: (A) public
 device specifications --- 220 MiB, 55 TiB/s, 409,600 MACs, 900 MHz,
 FP16 188 TFLOPS; (B) derived formulas --- the parameter count, the 16P state,
@@ -404,7 +412,7 @@ hand-computed terms).
 1)}\label{a.-memory-budget-decomposition-fig.-1}}
 
 Fig. 1 shows the five-term decomposition for the eleven model sizes at
-one setting (1024 chips, Full + Adam, best layout). The requirement
+one illustrative setting (1024 chips, Full + Adam, best layout). The requirement
 grows from 8\% of per-chip capacity at 0.08B to 81\% at 1.74B, 235\% at
 6.74B and 1030\% at 65.28B. At 6.74B the budget is W 23\%, G 23\%,
 \textbf{O 137\%}, A 7\% and Buf 46\% --- the optimizer state is 58\% of
@@ -415,7 +423,7 @@ alone are 23\%.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig01_budget.pdf}
-\caption{Training memory budget decomposition for eleven model sizes at one setting (1024 chips, Full + Adam, best layout): stacked requirement in per cent of per-chip capacity by term (W, G, O, A, Buf), log scale. Dashed line: 100\% of capacity.}
+\caption{Training memory budget decomposition for eleven model sizes at one illustrative setting (1024 chips, Full + Adam, best layout): stacked requirement in per cent of per-chip capacity by term (W, G, O, A, Buf), log scale. Dashed line: 100\% of capacity.}
 \label{fig:budget}
 \end{figure}
 \hypertarget{b.-does-a-technique-hit-the-term-it-is-supposed-to-table-i-fig.-2}{%
@@ -481,7 +489,7 @@ Microbatch & A (inflight) & up to $m/\mathrm{stages}\times$ \\
 \subsection{Single-technique ceilings (Fig.
 3)}\label{c.-single-technique-ceilings-fig.-3}}
 
-Fig. 3 compares 18 technique configurations at one setting (1024 chips).
+Fig. 3 compares 18 technique configurations at one illustrative setting (1024 chips).
 The PEFT family saturates: LoRA r8/r16/r32, adapter, BitFit and prefix
 tuning all reach the same ceiling, 13.02B. The optimizer family (8-bit
 Adam, Adafactor, SGD) and ZeRO-1 reach 3.10B; ZeRO-2 and ZeRO-3 reach
@@ -494,7 +502,7 @@ term at this configuration.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig03_techniques.pdf}
-\caption{Memory-saving techniques at one setting (1024 chips, batch 2M, T=2048): largest trainable model for each of 18 technique configurations.}
+\caption{Memory-saving techniques at one illustrative setting (1024 chips, batch 2M, T=2048): largest trainable model for each of 18 technique configurations.}
 \label{fig:techniques}
 \end{figure}
 \hypertarget{d.-peeling-the-onion-fig.-4}{%
@@ -968,6 +976,26 @@ Sequence length & 2048 & 512, 8192 \\
 LoRA rank & 16 & 4--32 \\
 Model shape H$'$/H & 2.69 & 2.0--4.0 \\
 Achieved MFU (H100) & 1.0 & 0.38--0.43 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Largest trainable model (B) against chip count $N$ for five technique
+stacks. The ranking of the stacks is unchanged (with ties at some $N$); only the
+ceiling moves.}
+\label{tab:nsens}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Stack & $N=256$ & $N=512$ & $N=1024$ & $N=2048$ \\
+\midrule
+Full+Adam & 1.74 & 1.74 & 1.74 & 1.74 \\
+Full+ZeRO-3 & 1.74 & 3.10 & 6.74 & 13.02 \\
+Full+Z3+Adaf. & 3.10 & 6.74 & 13.02 & 32.53 \\
+LoRA & 13.02 & 13.02 & 13.02 & 32.53 \\
+LoRA+ZeRO-3 & 13.02 & 32.53 & 65.28 & 65.28 \\
 \bottomrule
 \end{tabular}
 \end{table}

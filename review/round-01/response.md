@@ -215,3 +215,17 @@ ALCF 写 **750 TOPS INT8 / 188 TFLOPS FP16 @ 900 MHz**。
 - 能量：2.13 pJ/FLOP（LPU），0.71/1.26（H100 TDP/系统）
 
 （所有数字来自重新跑的 `experiments/exp*.py`；`model/validate.py` V1/V3 通过，V2 已删。）
+
+---
+
+## 8. “为什么固定用 N=1024？”（R2 若被问到，照这里答）
+
+N 是模型的自由参数；1024 是 **illustrative slice**，不是 benchmark/推荐规模：
+- 2 的幂，且在 tp ≤ 8、stages ≤ L 下存在多个均衡布局（16×8×8、32×8×4、8×8×16、4×8×32）；
+- 正文 §IV 已加 “Choice of N” 段：模型以 N 为参数，Figs. 1/6 本身就是对 N 的扫描；
+- 新增 **Table VIII**（N=256/512/1024/2048 的最大可训模型）：五个技术栈的排序不随 N 变，
+  只有 ceiling 移动（N=256: 13.02/13.02；N=1024: 13.02/65.28；N=2048: 32.53/65.28 等）；
+- 摘要 (iii) 已改成 “at an illustrative 1024-chip setting”。
+
+审稿人若接受 “illustrative + N-sweep”，就可以过；如果要求“来自真实系统的 N”，
+那只能回到我们已删掉的那条推理部署来源——按用户决定不再使用。
