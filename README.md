@@ -8,15 +8,15 @@ Artifact for the mini-project paper of the same title:
 The work quantifies the **training resource requirements** of a class of deterministic
 on-chip accelerators — no caches, no hardware arbitration, compile-time static
 scheduling, no off-chip DRAM — and characterizes the design space around them. It is an
-**analytic resource-accounting study**: it does not train a model and makes no claim
-about convergence or accuracy.
+**analytic resource-accounting study**: it does not train a decoder model (only a
+two-layer MLP sanity check in §V-K) and makes no claim about convergence or accuracy.
 
 ## Repository layout
 
 ```
 model/         the resource-accounting model + self-checks
 experiments/   scripts that produce every figure and table of the paper
-figures/       vector figures (PDF), named by the paper's figure number (fig01…fig09)
+figures/       vector figures (PDF), named by the paper's figure number (fig01…fig10)
 paper/         paper.tex, paper.pdf, IEEEtran.cls
 docs/          working notes (Chinese) + course requirements summary
 run_all.sh     re-run validation and all experiments
@@ -52,14 +52,15 @@ cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (in
 |---|---|
 | `exp16_budget.py` | Fig. 1 — memory budget decomposition (11 model sizes) |
 | `exp17_taxonomy.py` | Fig. 2 / Table I — technique taxonomy (per-term reduction factors) |
-| `exp4_techniques.py` | Fig. 3 — 18 technique configurations at the reference configuration |
-| `exp5_peeling.py` | Fig. 4 — peeling the onion (bottleneck migrates O → G → W) |
+| `exp4_techniques.py` | Fig. 3 — 18 technique configurations at the illustrative 1024-chip setting |
+| `exp5_peeling.py` | Fig. 4 — peeling the onion (bottleneck ends at A at the fixed layout) |
 | `exp7b_pareto.py` | Fig. 5 — memory–time Pareto front |
 | `exp1_phase.py` | Fig. 6 — phase diagram (T × mode × model size) |
 | `exp3_levers.py` | Fig. 7 — three levers |
 | `exp8_boundary.py` | Fig. 8 — minimum chips vs parameter count |
 | `exp20_mfu.py` | Fig. 9 — step-time ratio vs achieved H100 MFU |
 | `exp22_n_cost.py` | Fig. 10 — chip count vs step time and cost-proxy |
+| `exp23_checks.py` | Table VIII, H2 ceiling ratio, recomputation overhead, arithmetic-intensity proxy |
 | `exp6_interaction.py`, `exp6b_termwise.py` | §V-E — techniques are substitutable within a term, additive across terms |
 | `exp11_gpu_baseline.py`, `exp13_normalization.py` | Table II — GPU baseline, per-dollar normalization |
 | `exp15_sensitivity.py` | Table III — C-level assumption sensitivity |
@@ -85,8 +86,8 @@ cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (in
 
 - Every constant is labelled (A) published specification, (B) derived formula, or
   (C) modelling choice; all C-level choices are swept in Table III.
-- `figures/` files are named by the paper's figure number. (Earlier working names
-  fig1_phase … fig9_mfu map onto fig06_phase … fig09_mfu; see the table above.)
+- `figures/` files are named by the paper's figure number (fig01…fig10); an earlier
+  working name fig1_phase…fig9_mfu maps onto fig06_phase…fig09_mfu.
 - `docs/` contains the Chinese working notes: outline, tables, captions, references,
   literature survey, and the design/experiment documents.
 

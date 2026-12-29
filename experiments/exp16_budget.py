@@ -9,6 +9,7 @@ E1 · 内存预算分解：对 11 个模型规模，画 W/G/O/A/Buf 的堆叠柱
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 

@@ -42,3 +42,34 @@
 | ID | 建议 | 决定 | 理由 |
 |---|---|---|---|
 | R1-Refs-1 | 2025–2026 新文献偏多，减到 3–4 条并补经典 | **Declined** | 25 条正好在 15–25 上限；这批 2025/26 的 DASH/RepDL/CertiSum/TauLang/ATLA/temp 等正是与本文最相关的近邻工作，删掉会削弱 novelty 边界。课程无年代比例硬性要求。详见 `round-01/response.md` 末尾。 |
+
+---
+
+## Round 2（审阅 2026-12-29，快照 62f12cf）
+
+- R1 复核：20 ✓ / 9 部分 / 0 ✗ → **9 条部分已在本轮收尾**
+- 本轮新增：Blocker 0 · Major 5（M10–M14）· Minor 13 · Nit 3（审查者编号 N19–N34）
+
+| ID | 级别 | 摘要 | 决定 | 状态 |
+|---|---|---|---|---|
+| M10 | Major | V-B bullets 旧 dp=2 数 | Accepted | Fixed |
+| M11 | Major | Fig.9 crossover 0.372 vs 19.0% | Accepted | Fixed |
+| M12 | Major | m 扫 8–976 与 Pareto 只到 488 | Accepted | Fixed（扩到 976 重跑） |
+| M13 | Major | 图内 Type 3 字体 | Accepted | Fixed（fonttype=42） |
+| M14 | Major | Table II 0.53 方向反 | Accepted | Fixed（1.90） |
+| N19 | Minor | [24] 未引用 | Accepted | Fixed |
+| N20 | Minor | §III-A =N | Accepted | Fixed |
+| N21 | Minor | §VI-C weights alone | Accepted | Fixed |
+| N22 | Minor | README 旧口径 | Accepted | Fixed |
+| N23 | Minor | 交叉引用图号 | Accepted | Fixed |
+| N24 | Minor | Table IV H2/H8 | Accepted | Fixed |
+| N25 | Minor | 缩写未展开 | Accepted | Fixed |
+| N26 | Minor | 英/美拼写混存 | Accepted | Fixed |
+| N27 | Minor | MiB/MB、TFLOP、est.、409600→188 | Accepted | Fixed |
+| N28 | Minor | Table VI/VII 范围不一致 | Accepted | Fixed |
+| N29 | Minor | 2,740 无定义 | Accepted | Fixed（改为 AI≈3.1e3） |
+| N30 | Minor | LoRA 65.3B 与 from-scratch 混写 | Accepted | Fixed |
+| N31 | Minor | Table VIII/H2/36%/2740 无脚本 | Accepted | Fixed（exp23_checks.py） |
+| N32 | Minor | numpy/matplotlib 版本 | Accepted | Fixed |
+| N33 | Nit | 硬编码节号 / N vs N_u / N_min | Accepted | Fixed |
+| N34 | Nit | 图面细节 | Partially accepted | Fixed（除 imshow 热图保留栅格） |

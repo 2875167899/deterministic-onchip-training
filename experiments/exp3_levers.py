@@ -9,6 +9,7 @@ Fig.2 · 三个杠杆：哪个最能推高内存墙？
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 

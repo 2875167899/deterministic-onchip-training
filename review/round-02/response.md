@@ -1,0 +1,56 @@
+# Round 2 — 作者回应（Zhao Xingyu, Yao Linxi）
+
+- **审阅快照**：`62f12cf`（R2 评审对象）；本轮修复在其后。
+- **回应日期**：2026-12-29
+- 审阅文件：`review/round-02/reviewer/`（已从仓库根目录 `round-02/reviewer/` 归位）。
+- **总判定**：接受 Minor revision 判断；**R1 复核的 9 条“部分”与本轮 5 条 Major、全部 Minor/Nit 均已处理**。
+
+## 1. R1 复核中 9 条“部分”的收尾
+
+| ID | 修复 |
+|---|---|
+| B2 / M1 | §II “Gap” 的 “validated against a published deployment” 改为 “checked by internal consistency tests”；全文无验证说 |
+| M7 | [24] 在 §VII Coverage 引用（“decoder-only Transformers [24]”）；正文首次出现齐 1..25 |
+| M8 | [2] 作者改为 **S. Singh**，补 p.153 与 DOI 10.1145/3490422.3510453 |
+| N8 | Table IV：H2 → `No (1.78×)`；H8 → `Not tested`；脚注说明 H1 的 Partial 与 launch 未建模 |
+| N9 | §III-C 加一句解释 TP 式中的因子 4（all-reduce 两方向 × 前/后向）与 `1/tp` |
+| N11 | §VI-C (i) 改 “per-chip training state alone (16P for Adam)” |
+| N14 | 摘要 “on-chip memory” → “memory” |
+| N18 | §V-B “measures/measurements” → “reports / modelled ratios”；§V-F “measured” → “modelled” |
+
+## 2. 本轮 Major（M10–M14）— 全部采纳
+
+- **M10**：§V-B 五条 bullet 改成当前固定布局 (32,8,4)/dp=4 的因子（ZeRO 0.25；LoRA+ZeRO-3：W 0.25、G/O/Buf≈0.001；ZeRO-3+Adafactor：O 0.083）；Table I 与 Fig.2 caption 写明 (32,8,4), dp=4。
+- **M11**：`exp20_mfu.py` 的 crossover 改为模型计算（`rg(mfu=1).T_step / rl.T_step`），现在画 **0.190**、横轴 0.05–1.0，legend 不再写 0.372。
+- **M12**：`best()` 与 `exp7b` 的 m 扫到 **976**（与 §IV/Table VII 一致）。重跑后 §V-F 与 Fig.5 caption 更新为 **1000 feasible / 5 Pareto / 10.8%@167.2 ms / fivefold ≈7%**（54.2%@156.7 ms 的另一端不变）。
+- **M13**：所有绘图脚本加 `matplotlib.rcParams['pdf.fonttype']=42`，20 个 exp 重跑，10 张图重生、重编译；`pdffonts paper.pdf` 已无 Type 3（全为内嵌 Type1/CID TrueType）。
+- **M14**：Table II “$/TFLOPS FP16” 行 H100/TSP 改为 **1.90**（44.2/23.3）；表头方向与其他行一致。
+
+## 3. Minor / Nit（N19–N34）— 处理摘要
+
+- N19 [24] 已引用（同 M7）；N20 §III-A 改为 `stages·tp·dp ≤ N`（$N_u$）；N21 同 N11。
+- N22 README 旧口径清理（fig01…fig10、illustrative 1024、A-at-fixed-layout、decoder model）；`docs/` 加历史说明。
+- N23 两处图号修正：§IV “Fig. 10 is computed over N (Fig. 1 is one N=1024 slice)”；§V-L “N_min … (Figs. 6 and 8)”。
+- N24 同 N8。
+- N25 缩写首现展开：DRAM/SRAM/LoRA/MFU/HBM3/MLP/LOMO/TP-PP-DP。
+- N26 统一美式拼写（analyzes, parameterized, labeled, modeled, color, optimization, behavior）。
+- N27 加 “220 MiB = 230.7 MB ≈ 231 MB”；TFLOP→TFLOPS；`est.` 定义；409,600 MAC 与 188 TFLOPS 的换算（737 TOPS INT8 / 94e12 MAC/s FP16）。
+- N28 Table VI “main hardware constants”；Table VII 补 Link bandwidth、Util. threshold 两行；`Achieved MFU` 保留。
+- N29 2,740 改为有定义的可复算量：`macs / (B·L·a_tok) ≈ 3.1×10³ MAC/byte`（vs 机器平衡 1.5），由 `exp23_checks.py` 输出。
+- N30 摘要/贡献 3 把 65.3B 标成 **fine-tuning / LoRA**；from-scratch 只 1.74B（full）与 13.0B（ZeRO-3+Adafactor）。
+- N31 新增 `experiments/exp23_checks.py`：Table VIII、H2 比 1.78×、recomputation overhead 35.8%、AI 3139 MAC/byte；Appendix B 指明。
+- N32 Appendix B 写 numpy 2.5.5 / matplotlib 3.11.2（并说明字节可能不同、数值一致）。
+- N33 硬编码 “Section V-K / V-A” 改 `\ref`；`N T_step`→`$N_uT_{\text{step}}$`；定义 `N_min`。
+- N34 **部分采纳**：Fig.2 y 标签改 “ZeRO-3+Adafactor”；Fig.5 改 log y 并在 caption 说明；Fig.6 caption 补 x/y/panel 说明；Fig.10 caption 加 “compute-bound”；**热图仍用 imshow（栅格）**——这是 heatmap 的可接受画法，未改 pcolormesh。
+  - 另：`validate.py` docstring 改为 “自检 V1/V3”。
+
+## 4. 意义审查（建议）
+
+采纳“离今天的 220 MiB 设备差多少”这句，已加在 §VI-A：
+> Relative to today's 220 MiB device … raising 6.74B → 13.02B requires 255.0 MB per chip (only 10% more than 231 MB), 65.28B requires 1.28 GB per chip (5.5×); fine-tuning is already inside today's envelope (65.28B LoRA+ZeRO-3+int8 = 69.9 MB/chip).
+
+## 5. 本轮未改 / 仍缺
+
+- [3] ASAP 2022、[11] MLSys 2023 页码仍缺。
+- Fig.2/6 的 imshow 热图为栅格（非矢量），已标注为可接受的例外。
+- 没有训练/收敛实验（scope 已写明）。

@@ -9,6 +9,7 @@ E1 · 相图：每个（模型规模 × 训练模式）格子，装下需要多�
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 

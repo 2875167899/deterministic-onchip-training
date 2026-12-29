@@ -185,7 +185,7 @@ def resource(c, mode, N, B_tokens, T, m, ckpt=True, layout=None,
 
 def best(c, mode, N, B, T, ckpt=True, tp_max=TP_MAX,
          optimizer='adam_fp32', shard='none',
-         ms=(8,16,32,64,128,256,488), hw=None):
+         ms=(8,16,32,64,128,256,488,976), hw=None):
     bestv = None
     for lay in layouts(N, c['L'], tp_max):
         for m in ms:

@@ -1,4 +1,4 @@
-"""三道自检 —— v7 版"""
+"""自检 V1/V3 —— v7 版"""
 import modelcfg, resmodel
 
 def V1():

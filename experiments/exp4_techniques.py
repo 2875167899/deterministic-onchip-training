@@ -9,6 +9,7 @@ E3 · 把所有省内存技术拉平比较
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 

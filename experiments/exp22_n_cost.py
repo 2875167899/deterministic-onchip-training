@@ -6,6 +6,7 @@ os.makedirs(FIGDIR, exist_ok=True)
 """Chip count vs step time and cost-proxy for 6.74B LoRA+ZeRO-3."""
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 

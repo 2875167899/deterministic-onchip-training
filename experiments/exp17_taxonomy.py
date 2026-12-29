@@ -9,6 +9,7 @@ E2 · 技术分类学验证：每种技术把每一项降了多少倍
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 
@@ -40,7 +41,7 @@ TECH = [
     ('ZeRO-2',        'full_fp16',   'adam_fp32', 'zero2'),
     ('ZeRO-3',        'full_fp16',   'adam_fp32', 'zero3'),
     ('LoRA+ZeRO-3',   'lora16_fp16', 'adam_fp32', 'zero3'),
-    ('ZeRO-3+Adafac', 'full_fp16',   'adafactor', 'zero3'),
+    ('ZeRO-3+Adafactor', 'full_fp16',   'adafactor', 'zero3'),
 ]
 
 print(f"{'技术':<16}" + "".join(f"{k:>10}" for k in KEYS))

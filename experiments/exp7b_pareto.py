@@ -9,6 +9,7 @@ E6b · 内存—时间帕累托前沿：扫 (布局, 微批数)，画前沿
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 
@@ -17,7 +18,7 @@ c = modelcfg.configs()[5]
 
 pts = []
 for lay in resmodel.layouts(N, c['L'], 8):
-    for m in [1,2,4,8,16,32,64,128,256,488]:
+    for m in [1,2,4,8,16,32,64,128,256,488,976]:
         r = resmodel.resource(c,'lora16_fp16',N,B,T,m,True,lay,8,'adam_fp32','none')
         if not r['fits']: continue
         pts.append((r['mem_ratio'], r['T_step'], lay, m, r))
@@ -44,6 +45,7 @@ for p in front[::max(1,len(front)//6)]:
                 textcoords='offset points', xytext=(6,6), fontsize=7)
 ax.set_xlabel('Peak memory per chip (% of 231 MB)', fontsize=10)
 ax.set_ylabel('Step time (ms)', fontsize=10)
+ax.set_yscale('log')
 ax.set_title('Memory-time Pareto front (1.74B, 1024 chips, LoRA r16, batch 2M, T=2048)',
              fontsize=10)
 ax.legend(fontsize=8)

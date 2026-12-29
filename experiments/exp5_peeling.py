@@ -9,6 +9,7 @@ E4 · 剥洋葱：每一步打掉当前占比最大的那项，看它迁移到�
 """
 import numpy as np, matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['pdf.fonttype'] = 42
 import matplotlib.pyplot as plt
 import modelcfg, resmodel
 
