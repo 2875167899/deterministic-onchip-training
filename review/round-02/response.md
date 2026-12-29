@@ -54,3 +54,28 @@
 - [3] ASAP 2022、[11] MLSys 2023 页码仍缺。
 - Fig.2/6 的 imshow 热图为栅格（非矢量），已标注为可接受的例外。
 - 没有训练/收敛实验（scope 已写明）。
+
+---
+
+## 6. R2 之后的额外增补（用户决定，不在 R2 编号内）
+
+这些是在 R2 的 M10–M14 / N19–N34 修完之后，针对"零外部验证"的批评额外做的，**不是**审稿人本轮编号意见：
+
+### 6.1 单卡标定（Appendix C / `tools/gpu_calibration.py`）
+在 RTX 3060 Laptop（6 GB，torch 2.11.0+cu128）上测：
+- fp32 AdamW: weights 4 + grads 4 + optimizer 8 = **16.00 B/param**；
+- fp16 AdamW: 2 + 2 + 4 = 8.00 B/param；
+- 2 层 Transformer（B=4, T=512, d=256, nhead=4, H'=1024, P=3.68M）：
+  saved tensors 86.2 MB（无 ckpt）/ 12.6 MB（有 ckpt）；
+  我们的公式 a_tok=20H+6H'+2TN_h → 62.9 MB（1.37×），ckpt 的 2H → 2.1 MB（6×）。
+- 把激活项放大 1.37× 或 6×，1024 颗的边界 1.74B/13.02B/65.28B **不变**；优化器份额 58%→57%/50%。
+
+结论：**calibration of formulas，不是 validation of the TSP**。
+
+### 6.2 相关文字
+- §III-A 16P：注明 2/2/12 是 ZeRO 式混合精度约定；fp32 AdamW 同为 16 B 但为 4/4/8；§V-A 58% 后注明用 4/4/8 时约 32%。
+- §III-A：激活公式是 capacity accounting，不依赖层级，但假设 [11] 的 saved-tensor 形式；FlashAttention/融合 kernel 会改常数。
+- §IV：FP16 与 BF16 都是 2-byte；188 TFLOPS 是公开 FP16 峰值。
+- §IV：2M token 是较大 batch（Llama-3 报告 16M）；属 C 级并已扫。
+- §V-H：价格敏感性（H100 价格减半/翻倍 → 30.6× → 15.3×/61×；峰值每美元 FLOPs 破局 5.26×；43% MFU 破局 2.26×；内存/美元差需 ~8 GB/颗 SRAM 才能追平；每瓦 break-even 1.75×）。
+- 引用顺序：因为新引用使 [25] 先于 [24]，已交换文献标签保持首次出现 1..25 升序。

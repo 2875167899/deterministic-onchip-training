@@ -73,3 +73,12 @@
 | N32 | Minor | numpy/matplotlib 版本 | Accepted | Fixed |
 | N33 | Nit | 硬编码节号 / N vs N_u / N_min | Accepted | Fixed |
 | N34 | Nit | 图面细节 | Partially accepted | Fixed（除 imshow 热图保留栅格） |
+
+## R2 之后额外（用户决定，非编号意见）
+
+| 项 | 状态 |
+|---|---|
+| 单卡 GPU 标定 → Appendix C + `tools/gpu_calibration.py` | done |
+| 16P 口径（2/2/12 vs 4/4/8） | done |
+| 价格敏感性 / break-even | done |
+| 激活公式适用边界、FP16/BF16、2M batch 的说明 | done |
