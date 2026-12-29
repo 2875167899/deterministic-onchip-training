@@ -69,6 +69,7 @@ review/
 
 ## 当前状态
 
-- R1：审阅完成（审阅快照 ≈ commit `96b6780`；审阅文件随 `04b73a1` 入库）。
-- 作者回应：`round-01/response.md`（**本轮只定方案，不施工**）。
-- 下一步：按 response 修改 → commit → 通知审阅者开始 R2。
+- R1：完成（29 条；R2 复核出 9 条“部分”，已在 R2 之后修完）。
+- R2：完成（M10–M14、N19–N34 均已处理）。
+- R2 之后额外：单 GPU 标定/peft sanity、Appendix C/D/E/F、price sensitivity、CLI 等。
+- **R3：终审已就绪**（快照 `56c4221`，见 `round-03/README.md`，等待姚林希审阅）。
