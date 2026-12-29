@@ -98,3 +98,10 @@
 - **WP2**：新增 Appendix E — Proposition 1：项之间独立时，term-wise 组合精确；嵌套 ZeRO 档位（Z1<Z2<Z3）应按“强档位替代”而非相乘。15 对中朴素按项乘积的 3 个误差正是 Z1+Z2 (28.9%)、Z1+Z3 (35.9%)、Z2+Z3 (53.8%)；应用替代规则后 15/15 精确。§IV-E 已加一句指向 Appendix E。
 - **WP3b**：`tools/gpu_calibration.py` 扩到 **20 个配置**；measured/formula 比值 1.08–3.16（中位 1.64）；3.16×（以及 6×）下 1024 颗边界 1.74/13.02/65.28B 不变。§III-A、Appendix C、`tools/README.md` 已更新。
 - **WP1**：`docs/lit-anchor-table.md` 已建立；已筛 ZeRO/FSDP/Megatron/Llama-3。ZeRO Table 1 的 7.5B 数字（120 / 31.4 / 16.6 / 1.88 GB）被 16P 恒等式精确复现（published consistency check，不是独立测量）；ZeRO Table 2 measured model sizes 与 FSDP 峰值内存图尚需对其配置后才能用于主表。
+
+---
+
+## 9. WP1 继续：published consistency check
+
+- 新增 Appendix F：用 16P 恒等式复现 ZeRO [8] Table 1 的 per-device model-state 数值（7.5B: 120 / 31.4 / 16.6 / 1.88 GB），明确这是 consistency check，不是独立测量。
+- 尝试对齐 ZeRO Table 2 的 measured model size（64×V100-32GB、ZeRO-1、6.2B）：我们的模型默认 buffer=2 时只到 3.1B（11 配置网格）；`buf_mult<=0.25` 才能接受到 6.74B。该差距来自 C-level buffer 与 activation/recompute 记账，暂不作为锚点；记录于 `docs/lit-anchor-table.md`。

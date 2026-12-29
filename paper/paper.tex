@@ -954,7 +954,9 @@ taken from published estimates and could differ in detail from a real
 implementation; the structure of the results, however, is tested by
 sweeping every modelling choice (Section~\ref{results}-J). A single-GPU
 calibration of the memory constants is reported in Appendix C; it calibrates
-the formulas, not the machine.
+the formulas, not the machine. The 16P identity also reproduces the per-device
+state memory of ZeRO's Table 1 (Appendix F), a consistency check rather than an
+independent measurement.
 
 \textbf{Assumptions.} Every constant is labeled A (public
 specification), B (derived formula) or C (modelling choice). All C-level
@@ -1201,6 +1203,21 @@ exact for 12 of 15 pairs; the three exceptions are exactly the nested ZeRO
 pairs (errors 28.9\%, 35.9\% and 53.8\%). Applying rule 2 makes all 15 pairs
 exact. The residual is therefore not a failure of additivity: it is what a
 product rule predicts when applied to nested shardings.
+
+
+
+\section{Published consistency check: ZeRO's model-state table}
+
+The 16P identity can be checked against the per-device model-state memory
+reported in the ZeRO paper [8, Table 1]. For a 7.5B model our identity gives
+120 GB at DP=1, 31.4 GB with Pos at DP=64, 16.6 GB with Pos+g at DP=64, and
+1.88 GB with Pos+g+p at DP=64; the published table reports the same values.
+This is a consistency check of the state-size accounting, not an independent
+measurement of training memory: the published table follows from the same
+state-size identity. The measured model-size table in [8] (e.g. 1.3B to 6.2B
+with ZeRO-DP at 64 V100s) includes activation and buffer overheads; aligning it
+with the model requires a calibrated comparison of those terms, which we do
+not claim here.
 
 \begin{thebibliography}{99}
 \bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020, pp. 145--158, doi:10.1109/ISCA45697.2020.00023.

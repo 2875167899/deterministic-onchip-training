@@ -34,3 +34,16 @@ published table**, not an independent measurement. It should be reported as such
 2. Decide whether FSDP's peak-memory figures can be digitised into a usable point.
 3. Build the final comparison table: `source | model | batch | seq | stack | hw | reported | predicted | error`.
    Only fully specified rows go in the main table; the rest stay in a "partial" section.
+
+
+## Attempt: ZeRO Table 2 measured model sizes
+
+Setup attempted: 32GB V100, MP=1, 64 GPUs (DP=64), ZeRO-1 (Pos), 7.5B model
+family, batch 32 x seq 1024; our resource model with the default buffer factor
+(2) predicts a maximum fitting size near 3.1B on the eleven-config grid, while
+ZeRO reports a measured 6.2B. The gap is dominated by the C-level buffer
+(buffers of 2x gradients) and by activation/recompute accounting; it is not a
+like-for-like comparison yet. With `buf_mult <= 0.25` our model would accept
+the 6.74B grid point, so the default buffer factor is conservative relative
+to ZeRO-OS's measured model size. This remains an open calibration question;
+do not use Table 2 as an anchor without aligning the config.
