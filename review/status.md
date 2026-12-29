@@ -92,3 +92,12 @@
 | Abstract order-of-magnitude 限定 | done |
 | 5.26× 改为 peak-to-peak 上界，主比较 2.26×/2.00× | done |
 | Fig.4 / Fig.6 caption 补充 | done |
+
+### 计划书执行（2026-12-29）
+
+| 项 | 状态 |
+|---|---|
+| WP2：组合定律命题 + Appendix E，15/15（含替代规则） | done |
+| WP3b：单卡标定扩到 20 配置（1.08–3.16，中位 1.64） | done |
+| WP1：文献锚点表（docs/lit-anchor-table.md） | in progress（已筛源；尚无 qualified measured anchor） |
+| WP3a / WP4 / WP5 | pending / skipped（无多卡） |

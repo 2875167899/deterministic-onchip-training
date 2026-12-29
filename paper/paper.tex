@@ -267,7 +267,7 @@ term $4V$ when the loss is not chunked. This is a capacity accounting and
 does not depend on the memory hierarchy, but it assumes the saved-tensor
 pattern of [11] (attention, MLP and the $2TN_h$ term); FlashAttention-style
 recomputation and fused kernels change that constant
-(Appendix C measures $1.08$--$2.31\times$ more saved tensors across seven
+(Appendix C measures $1.08$--$3.16\times$ more saved tensors across twenty
 PyTorch Transformer configurations). A configuration fits if $M\le S_{\mathrm{mem}}$.
 
 \textbf{The 16P identity.} For full-parameter training with Adam, the
@@ -557,7 +557,9 @@ They are not. Predicting a two-technique combination as the product of
 its two single reductions has a mean relative error of \textbf{29.0\%}
 over 15 pairs; predicting instead as a per-term product (each technique
 acts on its own term, terms add) has \textbf{7.9\%} mean error, with 12
-of 15 pairs exact. Two examples show substitutability directly: LoRA
+of 15 pairs exact. The three exceptions are exactly the nested ZeRO pairs
+(ZeRO-1+ZeRO-2, ZeRO-1+ZeRO-3, ZeRO-2+ZeRO-3); substituting the stronger
+stage rather than multiplying makes all 15 exact (Appendix E). Two examples show substitutability directly: LoRA
 alone 89 MB and LoRA + ZeRO-1 or + Adafactor 88 MB; ZeRO-3 alone 165
 MB and ZeRO-1 + ZeRO-3 165 MB. Techniques that attack the same term are
 substitutes --- once one is used, the other is redundant.
@@ -1143,11 +1145,11 @@ measurement, while its breakdown is a precision convention. The activation
 formula $a_{\mathrm{tok}}=20H+6H'+2TN_h$ gives 62.9 MB for the small
 Transformer against 86.2 MB of saved tensors (1.37$\times$); with
 checkpointing the measured bytes are 12.6 MB against the idealised $2H$
-figure of 2.1 MB (6$\times$). Across seven configurations spanning $B=2$--4,
+figure of 2.1 MB (6$\times$). Across twenty configurations spanning $B=1$--8,
 $T=256$--1024, $d=128$--512, $L=1$--4 and $H'=512$--2048, the
-measured/formula ratio ranges from 1.08 to 2.31 (median 1.41): the
+measured/formula ratio ranges from 1.08 to 3.16 (median 1.64): the
 accounting is a lower bound, not a tight predictor. Rescaling the
-activation term by the measured range (1.08--2.31$\times$) or by
+activation term by the measured range (1.08--3.16$\times$) or by
 6$\times$ in the full model leaves the 1024-chip ceilings (1.74B / 13.02B
 / 65.28B) unchanged; the optimizer-state share of the 6.74B budget falls
 from 58\% to 57\% (1.37$\times$) or 50\% (6$\times$). Both the GPU and the
@@ -1168,6 +1170,37 @@ LoRA + ZeRO-3 it stays at the top of the grid, 65.28B. The interpolated
 values depend on the chosen family and are not uniquely defined; we
 therefore keep the eleven-configuration grid as the primary results and
 read the ceilings as order-of-magnitude design estimates.
+
+
+
+\section{When is term-wise composition exact?}
+
+Let the per-chip training memory be $M=\sum_i T_i$ over
+$i\in\{W,G,O,A,\mathrm{Buf}\}$. For a technique $j$ let $s_{j,i}$ be the
+factor by which it scales term $i$ ($s_{j,i}=1$ if the term is untouched).
+
+\textbf{Proposition 1.} If techniques act independently on the five terms,
+then for a set $S$ of techniques
+$M(S)=\sum_i T_i\prod_{j\in S}s_{j,i}$. If two techniques are nested stages
+of the same sharding scheme (ZeRO-2 subsumes ZeRO-1; ZeRO-3 subsumes
+ZeRO-2), the stronger stage substitutes for the weaker one rather than
+multiplying with it.
+
+\textit{Proof.} The first rule is the distributive law applied to the sum
+$\sum_i T_i$: scaling a term by its factors and then adding is exactly
+$M(S)$. For the second rule, the shard sets are nested
+($\{O\}\subset\{G,O,\mathrm{Buf}\}\subset\{W,G,O,\mathrm{Buf}\}$): applying
+both stages would shard the same tensor twice, whereas the implementation
+applies the stronger partitioning once. Substituting the stronger stage
+gives exactly that partition.
+
+We tested the proposition on the 15 pairs of six techniques (LoRA, ZeRO-1,
+ZeRO-2, ZeRO-3, Adafactor, int8; \texttt{experiments/exp6b\_termwise.py}).
+The naive per-term product (rule 1 only) has a mean error of 7.9\% and is
+exact for 12 of 15 pairs; the three exceptions are exactly the nested ZeRO
+pairs (errors 28.9\%, 35.9\% and 53.8\%). Applying rule 2 makes all 15 pairs
+exact. The residual is therefore not a failure of additivity: it is what a
+product rule predicts when applied to nested shardings.
 
 \begin{thebibliography}{99}
 \bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020, pp. 145--158, doi:10.1109/ISCA45697.2020.00023.

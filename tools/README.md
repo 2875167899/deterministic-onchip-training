@@ -37,8 +37,9 @@ Multi-config activation sweep (saved / formula A):
 | 4 | 512 | 256 | 4 | 1024 | 163.9 | 125.8 | 1.30 |
 | 2 | 512 | 512 | 2 | 2048 | 109.2 | 62.9 | 1.74 |
 
-Across the seven configurations the ratio ranges from 1.08 to 2.31 (median 1.41): the
-formula is a lower bound, not a tight predictor.
+The script sweeps **20** configurations (the first seven were the original set). Across all
+20 the ratio ranges from 1.08 to 3.16 (median 1.64): the formula is a lower bound, not a
+tight predictor.
 
 Interpretation: the 16 bytes/parameter total matches; the decomposition differs by
 precision/implementation (fp32: 4/4/8 vs the 2/2/12 mixed-precision convention). The

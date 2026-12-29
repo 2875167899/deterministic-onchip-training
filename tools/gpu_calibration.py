@@ -112,6 +112,19 @@ MULTI = [
     dict(B=2, T=1024, d=256, nhead=4, layers=2, Hp=1024),
     dict(B=4, T=512, d=256, nhead=4, layers=4, Hp=1024),
     dict(B=2, T=512, d=512, nhead=8, layers=2, Hp=2048),
+    dict(B=1, T=256, d=128, nhead=2, layers=1, Hp=512),
+    dict(B=4, T=256, d=128, nhead=2, layers=2, Hp=512),
+    dict(B=8, T=256, d=128, nhead=2, layers=2, Hp=512),
+    dict(B=1, T=512, d=256, nhead=4, layers=1, Hp=1024),
+    dict(B=8, T=512, d=256, nhead=4, layers=1, Hp=1024),
+    dict(B=2, T=256, d=256, nhead=4, layers=2, Hp=512),
+    dict(B=2, T=256, d=256, nhead=4, layers=2, Hp=2048),
+    dict(B=2, T=512, d=384, nhead=6, layers=2, Hp=1024),
+    dict(B=4, T=256, d=384, nhead=6, layers=2, Hp=1024),
+    dict(B=1, T=1024, d=128, nhead=2, layers=1, Hp=512),
+    dict(B=2, T=256, d=128, nhead=2, layers=3, Hp=512),
+    dict(B=4, T=256, d=256, nhead=4, layers=1, Hp=1024),
+    dict(B=6, T=512, d=256, nhead=4, layers=2, Hp=1024),
 ]
 
 print()

@@ -90,3 +90,11 @@
 - §V-I：5.26× 明确为 peak-to-peak 上界；主比较改为 38–43% MFU 下的 2.26×/2.00×。
 - Fig. 4 caption 加 "not the Table V optimum"；Fig. 6 caption 加 T 值（512/2048/8192/32768）与 "shorter sequences fit larger models"。
 - 当前 PDF 检查：0 个 "??"、0 undefined refs、0 error、0 overfull。
+
+---
+
+## 8. 计划书执行（WP2 / WP3b；WP1 进行中）
+
+- **WP2**：新增 Appendix E — Proposition 1：项之间独立时，term-wise 组合精确；嵌套 ZeRO 档位（Z1<Z2<Z3）应按“强档位替代”而非相乘。15 对中朴素按项乘积的 3 个误差正是 Z1+Z2 (28.9%)、Z1+Z3 (35.9%)、Z2+Z3 (53.8%)；应用替代规则后 15/15 精确。§IV-E 已加一句指向 Appendix E。
+- **WP3b**：`tools/gpu_calibration.py` 扩到 **20 个配置**；measured/formula 比值 1.08–3.16（中位 1.64）；3.16×（以及 6×）下 1024 颗边界 1.74/13.02/65.28B 不变。§III-A、Appendix C、`tools/README.md` 已更新。
+- **WP1**：`docs/lit-anchor-table.md` 已建立；已筛 ZeRO/FSDP/Megatron/Llama-3。ZeRO Table 1 的 7.5B 数字（120 / 31.4 / 16.6 / 1.88 GB）被 16P 恒等式精确复现（published consistency check，不是独立测量）；ZeRO Table 2 measured model sizes 与 FSDP 峰值内存图尚需对其配置后才能用于主表。
