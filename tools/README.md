@@ -1,0 +1,30 @@
+# tools — optional single-GPU calibration
+
+`gpu_calibration.py` measures the memory model's two main constants against a real
+PyTorch/AdamW run. It is a **calibration** (formula vs measured tensors), not a
+validation of a deterministic on-chip accelerator.
+
+Requires PyTorch with CUDA (not part of the default requirements). Run:
+
+```
+python tools/gpu_calibration.py
+```
+
+## Results on an RTX 3060 Laptop (6 GB), torch 2.11.0+cu128
+
+Per-parameter bytes (MLP, P = 2.1M):
+- fp32 AdamW: weights 4.00 B/param, grads 4.00, optimizer 8.00 (exp_avg 4 + exp_avg_sq 4) -> **16.00 B/param**
+- fp16 AdamW: weights 2.00, grads 2.00, optimizer 4.00 -> 8.00 B/param
+  (the 16P identity assumes fp32 master/states on top of 16-bit weights, as in ZeRO)
+
+Activation (2-layer Transformer, B=4, T=512, d=256, nhead=4, H'=1024, vocab=4096, P=3.68M):
+- forward saved-tensor bytes: **86.2 MB** without checkpointing, **12.6 MB** with checkpointing
+- our formula `a_tok = 20H + 6H' + 2T*N_h = 15,360 B/token/layer` -> A = 62.9 MB for this setting
+  (measured saved / formula = 1.37x without ckpt)
+- the checkpointed case measures 12.6 MB vs the idealised `a_tok=2H` (2.1 MB): PyTorch's
+  checkpoint saves more than just the layer input, so the idealised figure is a lower bound.
+- peak CUDA memory: 225.9 MB (no ckpt) vs 175.4 MB (ckpt)
+
+Interpretation: the 16 bytes/parameter total matches; the decomposition differs by
+precision/implementation (fp32: 4/4/8 vs the 2/2/12 mixed-precision convention). The
+activation formula is within ~1.4x of PyTorch's saved tensors on this small Transformer.
