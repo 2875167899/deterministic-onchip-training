@@ -64,3 +64,24 @@ Peak is `torch.cuda.max_memory_allocated` after one AdamW step.
 - The naive LoRA wrapper also increases saved activation tensors (465 MB), so it is not a
   clean "single-term" intervention. Treat this script as a diagnostic, not as evidence for
   the composition law in real implementations.
+
+## `combo_check_peft.py` — peft LoRA × checkpointing (cleaner diagnostic)
+
+Two-layer GPT-2 (vocab 2048, d=256, 4 heads, H'=1024, T=512, batch 4; 2.30M
+parameters), standard HuggingFace peft LoRA r=8 on c_attn/c_proj/c_fc.
+
+| config | peak (MB) | W (MB) | G (MB) | O (MB) | saved (MB) |
+|---|---:|---:|---:|---:|---:|
+| baseline | 210.0 | 8.9 | 8.9 | 17.9 | 170.6 |
+| LoRA | 214.6 | 9.2 | 0.3 | 0.5 | 165.8 |
+| ckpt | 129.9 | 8.9 | 8.9 | 17.9 | 44.6 |
+| LoRA+ckpt | 128.3 | 9.2 | 0.3 | 0.5 | 42.5 |
+
+- State terms behave as expected: LoRA removes G/O; checkpoint does not touch state;
+  state(LoRA+ckpt) = state(LoRA).
+- Peak-memory deltas: LoRA **+4.6** MB, ckpt **−80.2** MB; additive prediction −75.6 MB,
+  actual (both) −81.8 MB, residual **−6.2 MB (3% of baseline)**.
+- LoRA alone raises peak memory slightly even though its state shrinks: adapter
+  autograd/temporary storage masks the state reduction. This is implementation-level
+  behaviour outside the five-term model.
+- Result is reproducible across repeated runs on the same GPU.

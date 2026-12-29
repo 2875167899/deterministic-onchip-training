@@ -123,3 +123,14 @@
 - 状态项（W+G+O）在实验里符合预期（LoRA 去掉 G/O，checkpoint 不动状态，组合状态=LoRA 状态）。不一致出现在“峰值显存”与 saved tensors 上。
 - 自写的 LoRA 包装改变了 autograd 图，使 saved tensors 从 86.2→465.3 MB；这不是“只改一项”的干净干预，不能用来检验组合律。
 - 因此：**不是论文写错，是实验还没做到位**；论文的 7.9%/15 对是模型内结果，不是实现级验证。已在 §IV-E 与 Appendix E 加了“model-level … implementation-level not claimed”的说明。
+
+---
+
+## 12. WP3a（重做）：peft LoRA × checkpoint
+
+- 用 HuggingFace `peft`（r=8，c_attn/c_proj/c_fc）在两 层 GPT-2（2.30M 参数）上重测，结果稳定：
+  - state 35.7→10.0 MB（LoRA 去 G/O），saved 170.6→44.6 MB（ckpt）；
+  - peak: baseline 210.0 / LoRA 214.6 / ckpt 129.9 / LoRA+ckpt 128.3 MB；
+  - 峰值 delta 加和预测 −75.6 MB，实测 −81.8 MB，残差 −6.2 MB（3% baseline）。
+- LoRA 单独使 peak +4.6 MB（适配器 autograd/临时存储掩盖了 state 下降）——属五类项之外的实现开销。
+- 已写入 Appendix C 的 “Implementation sanity check”，并注明这是单 GPU sanity check，不是 TSP 验证。

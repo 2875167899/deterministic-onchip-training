@@ -1160,6 +1160,19 @@ from 58\% to 57\% (1.37$\times$) or 50\% (6$\times$). Both the GPU and the
 model are small; the calibration tests the formulas, not the TSP-specific
 assumptions (SRAM-only, static schedule).
 
+\textit{Implementation sanity check.} Using HuggingFace peft on a two-layer
+GPT-2 (vocab 2048, $d=256$, $H'=1024$, $T=512$, batch 4; 2.30M parameters),
+standard LoRA (r=8 on c\_attn/c\_proj/c\_fc) reduces the training state
+(W+G+O) from 35.7 MB to 10.0 MB, and gradient checkpointing reduces the
+forward saved-tensor bytes from 170.6 MB to 44.6 MB. Peak CUDA memory for the
+four configurations is 210.0 (baseline), 214.6 (LoRA), 129.9 (checkpointing)
+and 128.3 MB (LoRA + checkpointing). The additive prediction of the peak
+change is $-75.6$ MB against a measured $-81.8$ MB (residual 6.2 MB, 3\% of
+baseline). LoRA alone raises the peak by 4.6 MB because its adapters add
+autograd and temporary storage that mask the state reduction. This is a
+sanity check of term-wise composition on one GPU; like the calibration above,
+it does not validate the TSP.
+
 
 
 \section{Discrete configuration grid}
