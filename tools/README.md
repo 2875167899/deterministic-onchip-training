@@ -85,3 +85,15 @@ parameters), standard HuggingFace peft LoRA r=8 on c_attn/c_proj/c_fc.
   autograd/temporary storage masks the state reduction. This is implementation-level
   behaviour outside the five-term model.
 - Result is reproducible across repeated runs on the same GPU.
+
+
+## `account.py` — small CLI for the model
+
+```
+python tools/account.py --list
+python tools/account.py --model 6.74 --chips 1024 --mode lora16_fp16 --shard zero3
+python tools/account.py --model 6.74 --min-chips --mode full_fp16 --shard zero3
+```
+
+Prints the model shape, the chosen layout, the five memory terms, feasibility, the
+binding constraint, and the step time. Uses the same `model/` code as the paper.

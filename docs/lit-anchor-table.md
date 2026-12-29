@@ -1,8 +1,11 @@
 # Literature anchor table (WP1, in progress)
 
-Status: 2026-12-29. Sources screened so far. **No fully qualified measured anchor has been
-entered yet** — the entries below are either analytic tables or need configuration
-reconstruction before they can be used.
+Status: 2026-12-29, **closed**. Sources screened: ZeRO, FSDP, Megatron-LM, Llama 3.
+**No fully qualified measured per-GPU memory anchor was found** (ZeRO Table 1 is the same
+16P identity; Table 2's measured model sizes could not be aligned; FSDP reports figures
+without tabulated values; Megatron-LM has no memory table; Llama 3 has no per-GPU memory).
+The only published check we use is the ZeRO Table 1 consistency check (Appendix F).
+We do not claim external validation.
 
 ## Sources examined
 

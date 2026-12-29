@@ -20,7 +20,7 @@ figures/       vector figures (PDF), named by the paper's figure number (fig01â€
 paper/         paper.tex, paper.pdf, IEEEtran.cls
 docs/          working notes (Chinese) + course requirements summary
 run_all.sh     re-run validation and all experiments
-tools/         optional single-GPU calibration (requires torch)
+tools/         optional single-GPU calibration (requires torch) + account.py CLI
 ```
 
 ## The model
