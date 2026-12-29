@@ -87,6 +87,8 @@ cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (in
 
 - Every constant is labelled (A) published specification, (B) derived formula, or
   (C) modelling choice; all C-level choices are swept in Table III.
+- A single-GPU calibration of the memory constants (paper Appendix C) is reproducible
+  with `tools/gpu_calibration.py` (requires torch with CUDA).
 - `figures/` files are named by the paper's figure number (fig01…fig10); an earlier
   working name fig1_phase…fig9_mfu maps onto fig06_phase…fig09_mfu.
 - `docs/` contains the Chinese working notes: outline, tables, captions, references,

@@ -251,7 +251,7 @@ A &= \frac{(L/\mathrm{stages})\,\mathrm{inflight}\,S\,a_{\mathrm{tok}}}{\mathrm{
 \end{aligned}
 \end{equation}
 
-Here $b_w$ is bytes per stored weight (2 for bf16, 1 for int8,
+Here $b_w$ is bytes per stored weight (2 for FP16 or BF16, 1 for int8,
 0.5 for int4), $b_g=2$, and $b_o$ is optimizer state
 per trainable parameter: 12 for Adam (fp32 master 4 + first moment 4 +
 second moment 4), 6 for 8-bit Adam, 4 for Adafactor and 4 for SGD
@@ -264,14 +264,19 @@ Under full recomputation only the layer input is kept,
 $a_{\mathrm{tok}}=2H$; without recomputation we use
 $a_{\mathrm{tok}}=20H+6H'+2TN_h$ (H' the FFN
 width, N\_h the number of heads) [11], plus the vocabulary logits
-term $4V$ when the loss is not chunked. A configuration fits if
-$M\le S_{\mathrm{mem}}$.
+term $4V$ when the loss is not chunked. This is a capacity accounting and
+does not depend on the memory hierarchy, but it assumes the saved-tensor
+pattern of [11] (attention, MLP and the $2TN_h$ term); FlashAttention-style
+recomputation and fused kernels change that constant
+(Appendix C measures $1.37\times$ more saved tensors in a PyTorch
+Transformer). A configuration fits if $M\le S_{\mathrm{mem}}$.
 
 \textbf{The 16P identity.} For full-parameter training with Adam, the
 model state is 16 bytes per parameter: 2 (weights) + 2 (gradients) + 12
 (optimizer), i.e.~8$\times$ the storage of the same model at inference time.
-This is the dominant reason training and inference need different
-amounts of memory.
+This is the ZeRO-style mixed-precision convention; a plain fp32 AdamW has
+the same 16-byte total but splits it 4/4/8 (Appendix C). This is the
+dominant reason training and inference need different amounts of memory.
 
 \textbf{Trainable fraction.} $f$ is set by the algorithm and, for
 PEFT methods, computed from the architecture: LoRA on four attention and
@@ -373,14 +378,17 @@ configurations spanning almost three orders of magnitude, 0.08B to 65.28B
 parameters (a ``65B-class'' model, not a specific LLaMA-70B). Parameter
 counts follow $P=L(4H^2+3HH')+2VH$ (V = 32,000),
 verified against LLaMA-7B and 13B to within 4\%. A step processes
-$B=2M$ tokens; the sequence length is $T=2048$
-unless stated, and the microbatch count $m$ is enumerated
-(8--976) for each configuration.
+$B=2M$ tokens; the sequence length is $T=2048$ unless stated, and the
+microbatch count $m$ is enumerated (8--976) for each configuration. This is
+a large global batch: comparable to the multi-million-token steps used in
+large-model pretraining (16M tokens in the Llama-3 report [24]); the choice
+is a C-level assumption and is swept in Table III.
 
 \textbf{Hardware.} The accelerator instance follows published TSP
 specifications: 220 MiB on-chip SRAM, 55 TiB/s SRAM bandwidth, 409,600
 MAC units at 900 MHz (about 737 TOPS INT8; the published FP16 peak is
-188 TFLOPS, i.e. 94·10\textsuperscript{12} MAC/s), four links of
+188 TFLOPS, i.e. 94·10\textsuperscript{12} MAC/s; the 188 is the published
+FP16 peak -- BF16 is also a 2-byte format and is treated identically), four links of
 320 B/cycle (~1.15 TB/s) and \textasciitilde400 W system-level power.
 Note that 220 MiB = 230.7 MB $\approx$ 231 MB, which is how the figures
 label capacity. We model weight storage in FP16
@@ -389,7 +397,7 @@ H100 SXM5 (80 GB high-bandwidth memory (HBM3), 3.35 TB/s, 989 TFLOPS FP16/BF16, 
 700 W TDP) evaluated with the same
 formulas, the same technique stacks, and the same batch and sequence
 length. We also report an achieved-utilization variant, using the
-38--43\% BF16 MFU reported for Llama-3 405B pre-training [25].
+38--43\% BF16 MFU reported for Llama-3 405B pre-training [24].
 
 \textbf{Normalization.} We do not fix a chip count. Results are reported
 per chip, per mm², per watt and per dollar; prices are system-level
@@ -628,6 +636,17 @@ Full + ZeRO-3, accelerator cost is \$2.68M (612 chips) against \$87.5k
 (2 cards) for an H100, a ratio of 30.6$\times$; with LoRA + ZeRO-3 + int8 the
 ratio falls to 4.0$\times$ (\$175k vs.~\$43.75k).
 
+\textbf{Price sensitivity.} The cost ratios are linear in the assumed
+prices. If the H100 price were halved (to \$21,875), the 30.6$\times$ cost
+ratio for 6.74B Full + ZeRO-3 would become 15.3$\times$; if it were doubled,
+61$\times$. The per-dollar FLOPs lead at peak (1.9$\times$) disappears only
+if the H100 price falls below 5.26$\times$ the accelerator price (we assume
+10$\times$); at the reported 43\% MFU the break-even is 2.26$\times$. The
+34.7$\times$ memory-per-dollar gap is a capacity ratio: closing it at equal
+price would require about 8 GB of SRAM per chip (35$\times$ the 220 MiB
+considered here). Per watt, the accelerator's 5.7$\times$ price advantage
+requires an H100 price premium above 1.75$\times$.
+
 \hypertarget{i.-energy-and-achieved-utilization-fig.-9}{%
 \subsection{Energy and achieved utilization (Fig.
 9)}\label{i.-energy-and-achieved-utilization-fig.-9}}
@@ -638,7 +657,7 @@ for one 6.74B step the energies are 238.5 kJ, 79.3 kJ and 141.7 kJ
 respectively --- the same order of magnitude, with the accelerator
 1.7--3.0$\times$ higher depending on the power accounting used. Step time
 is more sensitive: the peak-versus-peak ratio is 5.26$\times$, but the
-reported MFU of an H100 for Llama-3 405B pre-training is 38--43\% [25];
+reported MFU of an H100 for Llama-3 405B pre-training is 38--43\% [24];
 at 43\% the ratio falls to 2.26$\times$, at 38\% to 2.00$\times$, and the
 crossover is at MFU = 19.0\% (Fig. 9). The comparison deflates only the
 H100; the accelerator is kept at peak. If the accelerator reached 90\%
@@ -930,7 +949,9 @@ external training deployment to validate against. The absolute terms (the
 activation formula, the 16P state, the memory-bandwidth constant) are
 taken from published estimates and could differ in detail from a real
 implementation; the structure of the results, however, is tested by
-sweeping every modelling choice (Section~\ref{results}-J).
+sweeping every modelling choice (Section~\ref{results}-J). A single-GPU
+calibration of the memory constants is reported in Appendix C; it calibrates
+the formulas, not the machine.
 
 \textbf{Assumptions.} Every constant is labeled A (public
 specification), B (derived formula) or C (modelling choice). All C-level
@@ -941,7 +962,7 @@ MFU (38--43\%) is taken from a single published report. Cost statements
 should be read with that uncertainty.
 
 \textbf{Coverage.} We consider dense, fixed-shape decoder-only
-Transformers [24]. Mixture-of-experts and sparse or dynamic-shape models are
+Transformers [25]. Mixture-of-experts and sparse or dynamic-shape models are
 excluded because they violate the static-schedule premise. Offloading
 state to host memory is excluded because it violates the on-chip premise
 (and is separately limited by host bandwidth). Microarchitectural
@@ -1082,6 +1103,49 @@ unchanged: activation recomputation reproduces gradients bit-for-bit, and two ru
 the same configuration produce bitwise-identical weights. The sensitivity sweep re-runs
 the full pipeline for each C-level assumption (Table III).
 
+
+
+\section{Single-GPU calibration}
+
+To check the two memory constants that enter the model we ran a small PyTorch
+calibration on one consumer GPU (RTX 3060 Laptop, 6 GB, torch 2.11); the script
+is \texttt{tools/gpu\_calibration.py}. This is a calibration of the formula
+against measured tensors, not a validation of the deterministic accelerator.
+
+\begin{table}[t]
+\centering
+\caption{Single-GPU calibration (RTX 3060 Laptop, 6 GB): per-parameter bytes
+for a 2.1M-parameter MLP with AdamW, and forward saved-tensor bytes for a
+2-layer Transformer (batch 4, T=512, d=256, 4 heads, H'=1024, P=3.68M).}
+\label{tab:calib}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Quantity & Measured & Model \\
+\midrule
+Optimizer B/param (fp32) & 16.00 & 16P \\
+W / G / O, fp32 & 4/4/8 & 2/2/12 \\
+Activation, no ckpt & 86.2 MB & 62.9 MB \\
+Activation, ckpt & 12.6 MB & 2.1 MB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The per-parameter total is 16.00 B/param for fp32 AdamW (weights 4, grads 4,
+optimizer states 8); the 2/2/12 split assumes 16-bit weights and gradients
+with fp32 master states as in ZeRO. A half-precision AdamW without master
+states measures 8.00 B/param (2+2+4). The 16P total is therefore supported by
+measurement, while its breakdown is a precision convention. The activation
+formula $a_{\mathrm{tok}}=20H+6H'+2TN_h$ gives 62.9 MB for the small
+Transformer against 86.2 MB of saved tensors (1.37$\times$); with
+checkpointing the measured bytes are 12.6 MB against the idealised $2H$
+figure of 2.1 MB (6$\times$). Rescaling the activation term by 1.37$\times$
+or 6$\times$ in the full model leaves the 1024-chip ceilings (1.74B / 13.02B
+/ 65.28B) unchanged; the optimizer-state share of the 6.74B budget falls
+from 58\% to 57\% (1.37$\times$) or 50\% (6$\times$). Both the GPU and the
+model are small; the calibration tests the formulas, not the TSP-specific
+assumptions (SRAM-only, static schedule).
+
 \begin{thebibliography}{99}
 \bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020, pp. 145--158, doi:10.1109/ISCA45697.2020.00023.
 \bibitem{ref2} S. Singh, "The Virtuous Cycles of Determinism: Programming Groq's Tensor Streaming Processor," in Proc. FPGA, 2022, p. 153, doi:10.1145/3490422.3510453.
@@ -1106,7 +1170,7 @@ the full pipeline for each C-level assumption (Table III).
 \bibitem{ref21} H. Wang et al., "TEMP: A Memory Efficient Physical-aware Tensor Partition-Mapping Framework on Wafer-scale Chips," arXiv:2512.14256, 2025, doi:10.48550/arXiv.2512.14256.
 \bibitem{ref22} Z. Huang, S. Fan, C. Tang, X. Lin, S. Deng, and Y. Liu, "Hecaton: Training Large Language Models with Scalable Chiplet Systems," arXiv:2407.05784, 2024, doi:10.48550/arXiv.2407.05784.
 \bibitem{ref23} A. Parashar et al., "Timeloop: A Systematic Approach to DNN Accelerator Evaluation," in Proc. IEEE ISPASS, 2019, pp. 304--315.
-\bibitem{ref24} W. X. Zhao et al., "A Survey of Large Language Models," arXiv:2303.18223, 2023, doi:10.48550/arXiv.2303.18223.
-\bibitem{ref25} Llama Team, AI@Meta, "The Llama 3 Herd of Models," arXiv:2407.21783, 2024, doi:10.48550/arXiv.2407.21783.
+\bibitem{ref24} Llama Team, AI@Meta, "The Llama 3 Herd of Models," arXiv:2407.21783, 2024, doi:10.48550/arXiv.2407.21783.
+\bibitem{ref25} W. X. Zhao et al., "A Survey of Large Language Models," arXiv:2303.18223, 2023, doi:10.48550/arXiv.2303.18223.
 \end{thebibliography}
 \end{document}
