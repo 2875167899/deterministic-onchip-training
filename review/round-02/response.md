@@ -79,3 +79,14 @@
 - §IV：2M token 是较大 batch（Llama-3 报告 16M）；属 C 级并已扫。
 - §V-H：价格敏感性（H100 价格减半/翻倍 → 30.6× → 15.3×/61×；峰值每美元 FLOPs 破局 5.26×；43% MFU 破局 2.26×；内存/美元差需 ~8 GB/颗 SRAM 才能追平；每瓦 break-even 1.75×）。
 - 引用顺序：因为新引用使 [25] 先于 [24]，已交换文献标签保持首次出现 1..25 升序。
+
+---
+
+## 7. 进一步修订（对“离散配置 / 写作”意见的响应）
+
+- 所有 "largest trainable" 限定为 "**among the eleven configurations**"：Abstract、贡献 2、§V-G、Conclusion、Fig. 3 caption。
+- 新增 **Appendix D**：在相邻 11 个配置之间对 $(L,H,H',N_h)$ 做线性插值（每段 101 点），1024 颗下 Full+Adam 1.74B→**2.32B**，Full+ZeRO-3+Adafactor 13.02B→**19.55B**，LoRA+ZeRO-3 顶到网格上界 65.28B；脚本 `experiments/exp25_continuous_ceiling.py`。
+- Abstract 加 "Ceilings are order-of-magnitude estimates on this grid"；并把 "internal consistency tests only" 改为 "internal tests and a single-GPU calibration of its constants, not against a deployed run"；摘要 249 词。
+- §V-I：5.26× 明确为 peak-to-peak 上界；主比较改为 38–43% MFU 下的 2.26×/2.00×。
+- Fig. 4 caption 加 "not the Table V optimum"；Fig. 6 caption 加 T 值（512/2048/8192/32768）与 "shorter sequences fit larger models"。
+- 当前 PDF 检查：0 个 "??"、0 undefined refs、0 error、0 overfull。

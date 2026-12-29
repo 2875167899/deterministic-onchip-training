@@ -82,3 +82,13 @@
 | 16P 口径（2/2/12 vs 4/4/8） | done |
 | 价格敏感性 / break-even | done |
 | 激活公式适用边界、FP16/BF16、2M batch 的说明 | done |
+
+### 对“离散配置 / 可读性”意见的补充
+
+| 项 | 状态 |
+|---|---|
+| 天花板限定为 "among the eleven configurations" | done |
+| Appendix D 连续插值 (2.32B / 19.55B) + exp25 | done |
+| Abstract order-of-magnitude 限定 | done |
+| 5.26× 改为 peak-to-peak 上界，主比较 2.26×/2.00× | done |
+| Fig.4 / Fig.6 caption 补充 | done |

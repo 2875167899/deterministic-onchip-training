@@ -15,24 +15,22 @@
 \begin{abstract}
 Deterministic on-chip accelerators — no caches, no hardware arbitration, compile-time
 static scheduling, and no off-chip dynamic random-access memory (DRAM) — show distinctive latency and reproducibility
-advantages for inference, but whether they can support training is not well understood.
-This paper presents a resource-accounting model for training on this class of
-accelerators. Per-chip training memory is decomposed into weights, gradients, optimizer
+advantages for inference, but whether they can support training is open.
+We present a resource-accounting model for training on such accelerators. Per-chip training memory is decomposed into weights, gradients, optimizer
 state, activations, and communication buffers, and combined with compute, interconnect,
-and energy models; the model is parameterized by device capacity, parallelism, optimizer,
-precision, and trainable fraction. It is checked by internal consistency tests only;
-we do not compare it against any external training deployment. Sweeping eleven dense
-model configurations (0.08B–65.3B parameters), five families of memory-saving techniques,
-and a three-dimensional parallel layout, we find that (i) optimizer state dominates the
+and energy models; it is parameterized by device capacity, parallelism, optimizer,
+precision, and trainable fraction. It is checked by internal consistency tests and a single-GPU calibration of its
+constants, not against a deployed run. Sweeping eleven dense configurations (0.08B–65.3B parameters), five technique
+families, and a three-dimensional parallel layout, we find that (i) optimizer state dominates the
 training memory budget (about 58\% for a 6.74B model), (ii) techniques are substitutable
 within one budget term but additive across terms — term-wise prediction has 7.9\% mean
 error versus 29.0\% for a multiplicative model — and (iii) at an illustrative 1024-chip setting the
-largest model trainable from scratch grows from 1.74B (full-parameter Adam) to
-13.0B (ZeRO-3 + Adafactor), while low-rank adaptation (LoRA) fine-tuning reaches 65.3B. Comparing on cost rather than chip count, per dollar the accelerator
+largest model trainable from scratch among eleven configurations grows from
+1.74B (full-parameter Adam) to 13.0B (ZeRO-3 + Adafactor), while low-rank adaptation (LoRA) fine-tuning reaches 65.3B. Comparing on cost rather than chip count, per dollar the accelerator
 offers 1.9$\times$ more FP16 FLOPs but 34.7$\times$ less memory than an H100. We
-close with per-chip static random-access memory (SRAM) requirements for target model sizes and an upper bound on what
-compiler scheduling can recover. Our claims are about resource feasibility, not
-convergence.
+close with per-chip static random-access memory (SRAM) targets for model sizes and an upper bound on what
+compiler scheduling can recover. Ceilings are order-of-magnitude estimates on this grid; our claims are about
+resource feasibility, not convergence.
 \end{abstract}
 \begin{IEEEkeywords}
 deterministic accelerators, training memory, resource modeling, distributed training, on-chip SRAM
@@ -127,8 +125,9 @@ This paper makes four contributions.
 \item
   \textbf{Characterization of the training boundary.} At the illustrative
   1024-chip setting (batch 2M tokens, T = 2048) the largest model
-  trainable from scratch is 1.74B with full-parameter Adam or 13.0B with
-  ZeRO-3 and Adafactor; LoRA fine-tuning reaches 65.3B with ZeRO-3. We
+  trainable from scratch among our eleven configurations is 1.74B with
+  full-parameter Adam or 13.0B with ZeRO-3 and Adafactor; LoRA fine-tuning
+  reaches 65.3B with ZeRO-3. We
   show that an ``absolute ceiling'' exists
   only when parameter sharding is disallowed, and that its removal
   converts capacity into a chip-count question.
@@ -525,7 +524,7 @@ term at this configuration.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig03_techniques.pdf}
-\caption{Memory-saving techniques at one illustrative setting (1024 chips, batch 2M, T=2048): largest trainable model for each of 18 technique configurations.}
+\caption{Memory-saving techniques at one illustrative setting (1024 chips, batch 2M, T=2048): largest trainable model (among the eleven configurations) for each of 18 technique configurations.}
 \label{fig:techniques}
 \end{figure}
 \hypertarget{d.-peeling-the-onion-fig.-4}{%
@@ -548,7 +547,7 @@ layouts and microbatches, which is why the two sets of numbers differ.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig04_peeling.pdf}
-\caption{Peeling the onion: memory budget of a 6.74B model (1024 chips, layout (32,8,4), m=488) as techniques are applied at a fixed layout; bars stacked by term, dashed line = 231 MB on-chip capacity.}
+\caption{Peeling the onion: memory budget of a 6.74B model (1024 chips, layout (32,8,4), m=488) as techniques are applied at a fixed layout (not the Table V optimum); bars stacked by term, dashed line = 231 MB on-chip capacity.}
 \label{fig:peeling}
 \end{figure}
 \hypertarget{e.-are-technique-gains-multiplicative-section-iii-e}{%
@@ -588,10 +587,12 @@ large a microbatch underfills the array.
 \subsection{Training boundary and its conditions (Figs. 6, 7 and
 8)}\label{g.-training-boundary-and-its-conditions-figs.-6-7-and-8}}
 
-At 1024 chips the largest trainable dense model is 1.74B with Full +
-Adam, 3.10B with Full + 8-bit Adam or Full + ZeRO-1, 6.74B with Full +
-ZeRO-3, 13.02B with LoRA, and 65.28B with LoRA + ZeRO-3 (with or without
-int8) (Fig. 8). An absolute ceiling exists only when parameter sharding is
+Among the eleven configurations, at 1024 chips the largest trainable
+ dense model is 1.74B with Full + Adam, 3.10B with Full + 8-bit Adam or
+ Full + ZeRO-1, 6.74B with Full + ZeRO-3, 13.02B with LoRA, and 65.28B with
+ LoRA + ZeRO-3 (with or without int8) (Fig. 8). These are grid-limited: a
+ continuous interpolation between configurations gives 2.32B and 19.58B for
+ the Full + Adam and Full + ZeRO-3 + Adafactor cases (Appendix D). An absolute ceiling exists only when parameter sharding is
 disallowed: then the per-chip training state alone (16P for Adam)
 requires $16P/(L\,\mathrm{tp}_{\max})$, which for 6.74B is 421 MB
 \textgreater{} 231 MB, so no chip count suffices. Allowing ZeRO-3 converts capacity into a
@@ -604,7 +605,7 @@ comparable with the from-scratch (full-parameter) numbers.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig06_phase.pdf}
-\caption{Phase diagram: chips required to fit one training step; each panel is one sequence length $T$, x = model parameters (B), y = training mode; color = log10 of minimum chips, $\times$ = infeasible.}
+\caption{Phase diagram: chips required to fit one training step; the four panels are sequence lengths $T=512, 2048, 8192, 32768$, x = model parameters (B), y = training mode; color = log10 of minimum chips, $\times$ = infeasible; shorter sequences fit larger models.}
 \label{fig:phase}
 \end{figure*}
 
@@ -655,14 +656,14 @@ Energy per FLOP is 2.13 pJ for the accelerator (400 W system-level over
 94·10¹² MAC/s), 0.71 pJ for an H100 at TDP and 1.26 pJ at system-level;
 for one 6.74B step the energies are 238.5 kJ, 79.3 kJ and 141.7 kJ
 respectively --- the same order of magnitude, with the accelerator
-1.7--3.0$\times$ higher depending on the power accounting used. Step time
-is more sensitive: the peak-versus-peak ratio is 5.26$\times$, but the
-reported MFU of an H100 for Llama-3 405B pre-training is 38--43\% [24];
-at 43\% the ratio falls to 2.26$\times$, at 38\% to 2.00$\times$, and the
-crossover is at MFU = 19.0\% (Fig. 9). The comparison deflates only the
-H100; the accelerator is kept at peak. If the accelerator reached 90\%
-(80\%) of its peak, the ratios would rise by 11\% (25\%). The ratio is
-therefore a peak-to-peak statement only.
+1.7--3.0$\times$ higher depending on the power accounting used. Step time is the more sensitive comparison. The peak-versus-peak ratio,
+5.26$\times$, is an upper bound that assumes the H100 runs at peak; at its
+reported MFU for Llama-3 405B pre-training (38--43\% [24]) the ratio is
+2.26$\times$ at 43\% and 2.00$\times$ at 38\%, and the crossover is at
+MFU = 19.0\% (Fig. 9). The comparison deflates only the H100; the accelerator
+is kept at peak. If the accelerator reached 90\% (80\%) of its peak, the
+ratios would rise by 11\% (25\%). The 5.26$\times$ should therefore be read
+as a peak-to-peak bound, not as an expected speedup.
 
 
 \begin{table}[t]
@@ -985,7 +986,7 @@ Across eleven model sizes and eighteen technique configurations we find
 that (i) optimizer state dominates the training memory budget (about
 58\% for a 6.74B model), (ii) memory-saving techniques are substitutable
 within a budget term and additive across terms --- term-wise prediction
-has 7.9\% mean error against 29.0\% for a multiplicative model, (iii) at a
+has 7.9\% mean error against 29.0\% for a multiplicative model, (iii) among the eleven configurations and at a
 fixed chip count the largest trainable dense model is 1.74B with
 full-parameter Adam, 13.0B with ZeRO-3 and Adafactor, and 65.3B for LoRA
 fine-tuning, and (iv) an absolute ceiling exists only when parameter
@@ -1152,6 +1153,21 @@ activation term by the measured range (1.08--2.31$\times$) or by
 from 58\% to 57\% (1.37$\times$) or 50\% (6$\times$). Both the GPU and the
 model are small; the calibration tests the formulas, not the TSP-specific
 assumptions (SRAM-only, static schedule).
+
+
+
+\section{Discrete configuration grid}
+
+All ceilings in Sections V-G and V-H are the largest of the eleven
+configurations described in Section IV; the grid is not continuous. To
+measure the effect we linearly interpolated $(L,H,H',N_h)$ between adjacent
+configurations (101 samples per interval) and re-ran the fit test at 1024
+chips. For Full + Adam the largest fitting model is 2.32B (vs 1.74B on the
+grid); for Full + ZeRO-3 + Adafactor it is 19.58B (vs 13.02B); for
+LoRA + ZeRO-3 it stays at the top of the grid, 65.28B. The interpolated
+values depend on the chosen family and are not uniquely defined; we
+therefore keep the eleven-configuration grid as the primary results and
+read the ceilings as order-of-magnitude design estimates.
 
 \begin{thebibliography}{99}
 \bibitem{ref1} A. Abts et al., "Think Fast: A Tensor Streaming Processor (TSP) for Accelerating Deep Learning Workloads," in Proc. ACM/IEEE ISCA, 2020, pp. 145--158, doi:10.1109/ISCA45697.2020.00023.

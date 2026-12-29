@@ -62,6 +62,7 @@ cd paper && pdflatex paper.tex && pdflatex paper.tex    # needs IEEEtran.cls (in
 | `exp20_mfu.py` | Fig. 9 — step-time ratio vs achieved H100 MFU |
 | `exp22_n_cost.py` | Fig. 10 — chip count vs step time and cost-proxy |
 | `exp23_checks.py` | Table VIII, H2 ceiling ratio, recomputation overhead, arithmetic-intensity proxy |
+| `exp25_continuous_ceiling.py` | Appendix D — continuous-shape sensitivity of the 1024-chip ceilings |
 | `exp6_interaction.py`, `exp6b_termwise.py` | §V-E — techniques are substitutable within a term, additive across terms |
 | `exp11_gpu_baseline.py`, `exp13_normalization.py` | Table II — GPU baseline, per-dollar normalization |
 | `exp15_sensitivity.py` | Table III — C-level assumption sensitivity |
