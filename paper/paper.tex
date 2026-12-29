@@ -559,7 +559,9 @@ over 15 pairs; predicting instead as a per-term product (each technique
 acts on its own term, terms add) has \textbf{7.9\%} mean error, with 12
 of 15 pairs exact. The three exceptions are exactly the nested ZeRO pairs
 (ZeRO-1+ZeRO-2, ZeRO-1+ZeRO-3, ZeRO-2+ZeRO-3); substituting the stronger
-stage rather than multiplying makes all 15 exact (Appendix E). Two examples show substitutability directly: LoRA
+stage rather than multiplying makes all 15 exact (Appendix E). These 15
+pairs are evaluated within the model; a real implementation adds buffers and
+autograd overheads outside the five terms (Appendix C). Two examples show substitutability directly: LoRA
 alone 89 MB and LoRA + ZeRO-1 or + Adafactor 88 MB; ZeRO-3 alone 165
 MB and ZeRO-1 + ZeRO-3 165 MB. Techniques that attack the same term are
 substitutes --- once one is used, the other is redundant.
@@ -1202,7 +1204,9 @@ The naive per-term product (rule 1 only) has a mean error of 7.9\% and is
 exact for 12 of 15 pairs; the three exceptions are exactly the nested ZeRO
 pairs (errors 28.9\%, 35.9\% and 53.8\%). Applying rule 2 makes all 15 pairs
 exact. The residual is therefore not a failure of additivity: it is what a
-product rule predicts when applied to nested shardings.
+product rule predicts when applied to nested shardings. This is a model-level
+statement; separating the five terms in a real implementation is not claimed
+here.
 
 
 

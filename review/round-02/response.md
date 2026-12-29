@@ -114,3 +114,12 @@
 - 状态项（W/G/O）符合预期：LoRA 把 G 14.7→0.2、O 29.4→0.3；checkpoint 不动状态；组合状态 = LoRA 状态。
 - 峰值显存不加和：ΔLoRA −12.1 MB、Δckpt −41.9 MB，加和预测 −54.0，实测 −42.8，残差 11.2 MB。
 - 自写 LoRA 包装使 saved tensors 由 86.2→465.3 MB，不是“只改一项”的干净干预。结论：只能作诊断，不作为正文证据；若要正文需更干净的实现/测量。
+
+---
+
+## 11. WP3a：实验问题，不是论文反例
+
+- WP3a 的 `combo_check.py` 测的是 PyTorch `max_memory_allocated`（含 allocator、autograd saved tensors、临时缓冲），而论文的 15 对组合律是对五类预算项（W/G/O/A/Buf）的 term-wise 预测；两者不是同一对象。
+- 状态项（W+G+O）在实验里符合预期（LoRA 去掉 G/O，checkpoint 不动状态，组合状态=LoRA 状态）。不一致出现在“峰值显存”与 saved tensors 上。
+- 自写的 LoRA 包装改变了 autograd 图，使 saved tensors 从 86.2→465.3 MB；这不是“只改一项”的干净干预，不能用来检验组合律。
+- 因此：**不是论文写错，是实验还没做到位**；论文的 7.9%/15 对是模型内结果，不是实现级验证。已在 §IV-E 与 Appendix E 加了“model-level … implementation-level not claimed”的说明。
