@@ -44,3 +44,23 @@ tight predictor.
 Interpretation: the 16 bytes/parameter total matches; the decomposition differs by
 precision/implementation (fp32: 4/4/8 vs the 2/2/12 mixed-precision convention). The
 activation formula is within ~1.4x of PyTorch's saved tensors on this small Transformer.
+
+## `combo_check.py` — LoRA × gradient checkpointing (diagnostic)
+
+Small Transformer (vocab 4096, d=256, 4 heads, 2 layers, H'=1024, B=4, T=512).
+Peak is `torch.cuda.max_memory_allocated` after one AdamW step.
+
+| config | peak (MB) | W (MB) | G (MB) | O (MB) | saved (MB) |
+|---|---:|---:|---:|---:|---:|
+| baseline | 217.4 | 14.7 | 14.7 | 29.4 | 86.2 |
+| LoRA (FFN) | 205.3 | 14.9 | 0.2 | 0.3 | 465.3 |
+| ckpt | 175.4 | 14.7 | 14.7 | 29.4 | 12.6 |
+| LoRA+ckpt | 174.6 | 14.9 | 0.2 | 0.3 | 10.5 |
+
+- State terms compose as expected: LoRA removes G/O, checkpoint leaves state untouched;
+  state(LoRA+ckpt) = state(LoRA).
+- Peak memory deltas do **not** add exactly: LoRA -12.1, ckpt -41.9, additive prediction
+  -54.0, actual (both) -42.8, residual 11.2 MB.
+- The naive LoRA wrapper also increases saved activation tensors (465 MB), so it is not a
+  clean "single-term" intervention. Treat this script as a diagnostic, not as evidence for
+  the composition law in real implementations.

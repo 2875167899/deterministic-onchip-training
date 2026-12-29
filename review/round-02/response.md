@@ -105,3 +105,12 @@
 
 - 新增 Appendix F：用 16P 恒等式复现 ZeRO [8] Table 1 的 per-device model-state 数值（7.5B: 120 / 31.4 / 16.6 / 1.88 GB），明确这是 consistency check，不是独立测量。
 - 尝试对齐 ZeRO Table 2 的 measured model size（64×V100-32GB、ZeRO-1、6.2B）：我们的模型默认 buffer=2 时只到 3.1B（11 配置网格）；`buf_mult<=0.25` 才能接受到 6.74B。该差距来自 C-level buffer 与 activation/recompute 记账，暂不作为锚点；记录于 `docs/lit-anchor-table.md`。
+
+---
+
+## 10. WP3a 诊断：单卡 LoRA × checkpoint
+
+- 新增 `tools/combo_check.py`（仅诊断，不进正文）：基线 / LoRA / checkpoint / 两者。
+- 状态项（W/G/O）符合预期：LoRA 把 G 14.7→0.2、O 29.4→0.3；checkpoint 不动状态；组合状态 = LoRA 状态。
+- 峰值显存不加和：ΔLoRA −12.1 MB、Δckpt −41.9 MB，加和预测 −54.0，实测 −42.8，残差 11.2 MB。
+- 自写 LoRA 包装使 saved tensors 由 86.2→465.3 MB，不是“只改一项”的干净干预。结论：只能作诊断，不作为正文证据；若要正文需更干净的实现/测量。
