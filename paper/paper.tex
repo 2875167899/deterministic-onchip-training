@@ -268,8 +268,8 @@ term $4V$ when the loss is not chunked. This is a capacity accounting and
 does not depend on the memory hierarchy, but it assumes the saved-tensor
 pattern of [11] (attention, MLP and the $2TN_h$ term); FlashAttention-style
 recomputation and fused kernels change that constant
-(Appendix C measures $1.37\times$ more saved tensors in a PyTorch
-Transformer). A configuration fits if $M\le S_{\mathrm{mem}}$.
+(Appendix C measures $1.08$--$2.31\times$ more saved tensors across seven
+PyTorch Transformer configurations). A configuration fits if $M\le S_{\mathrm{mem}}$.
 
 \textbf{The 16P identity.} For full-parameter training with Adam, the
 model state is 16 bytes per parameter: 2 (weights) + 2 (gradients) + 12
@@ -977,7 +977,9 @@ We presented a resource-accounting model and a design-space analysis for
 training on deterministic on-chip accelerators. The model decomposes
 training memory into five terms (weights, gradients, optimizer state,
 activations, buffers) and combines them with compute, interconnect, and
-energy models; it is checked by internal consistency tests only.
+energy models; it is checked by internal consistency tests and a
+single-GPU calibration of the memory constants (Appendix C) --- a
+calibration, not a device validation.
 
 Across eleven model sizes and eighteen technique configurations we find
 that (i) optimizer state dominates the training memory budget (about
@@ -1000,8 +1002,9 @@ schedulable as inference graphs --- but the budget changes. This class
 of machine is therefore best read as a design point: efficient in
 compute and power, capacity-limited, and most useful where the working
 set is small. Extending the account to sparse and offloaded execution,
-and measuring the achieved utilization of a real device, are the natural
-next steps.
+testing the composition law on real training stacks (FSDP/ZeRO, LoRA,
+checkpointing, quantization) across scales, and measuring the achieved
+utilization of a real device are the natural next steps.
 
 
 \appendices
@@ -1139,8 +1142,12 @@ measurement, while its breakdown is a precision convention. The activation
 formula $a_{\mathrm{tok}}=20H+6H'+2TN_h$ gives 62.9 MB for the small
 Transformer against 86.2 MB of saved tensors (1.37$\times$); with
 checkpointing the measured bytes are 12.6 MB against the idealised $2H$
-figure of 2.1 MB (6$\times$). Rescaling the activation term by 1.37$\times$
-or 6$\times$ in the full model leaves the 1024-chip ceilings (1.74B / 13.02B
+figure of 2.1 MB (6$\times$). Across seven configurations spanning $B=2$--4,
+$T=256$--1024, $d=128$--512, $L=1$--4 and $H'=512$--2048, the
+measured/formula ratio ranges from 1.08 to 2.31 (median 1.41): the
+accounting is a lower bound, not a tight predictor. Rescaling the
+activation term by the measured range (1.08--2.31$\times$) or by
+6$\times$ in the full model leaves the 1024-chip ceilings (1.74B / 13.02B
 / 65.28B) unchanged; the optimizer-state share of the 6.74B budget falls
 from 58\% to 57\% (1.37$\times$) or 50\% (6$\times$). Both the GPU and the
 model are small; the calibration tests the formulas, not the TSP-specific

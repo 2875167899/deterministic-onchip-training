@@ -5,7 +5,7 @@ This is a **calibration** of the model's per-parameter and activation terms
 against a real PyTorch/AdamW run, not a validation of a deterministic on-chip
 device.  Requires torch with CUDA; run from the repo root:
 
-    python experiments/exp24_gpu_calibration.py
+    python tools/gpu_calibration.py
 """
 import torch
 import torch.nn as nn
@@ -94,7 +94,7 @@ def act_run(B=4, T=512, d=256, nhead=4, layers=2, Hp=1024, vocab=4096, use_ckpt=
     del model
     if DEV == 'cuda':
         torch.cuda.empty_cache()
-    return peak, wb, gb, formula
+    return peak, wb, gb, formula, saved['n'], P
 
 
 print("device:", torch.cuda.get_device_name(0) if DEV == 'cuda' else 'cpu')
@@ -103,3 +103,27 @@ per_param(d=1024, batch=16, dtype=torch.float32)
 per_param(d=1024, batch=16, dtype=torch.float16) if DEV == 'cuda' else None
 act_run(use_ckpt=False)
 act_run(use_ckpt=True)
+
+MULTI = [
+    dict(B=2, T=256, d=128, nhead=2, layers=1, Hp=512),
+    dict(B=2, T=512, d=256, nhead=4, layers=2, Hp=512),
+    dict(B=4, T=512, d=256, nhead=4, layers=2, Hp=1024),
+    dict(B=4, T=512, d=256, nhead=4, layers=2, Hp=2048),
+    dict(B=2, T=1024, d=256, nhead=4, layers=2, Hp=1024),
+    dict(B=4, T=512, d=256, nhead=4, layers=4, Hp=1024),
+    dict(B=2, T=512, d=512, nhead=8, layers=2, Hp=2048),
+]
+
+print()
+print("[multi] activation: saved tensors vs formula A = L*B*T*(20H + 6H' + 2T*N_h)")
+print(f"{'B':>2}{'T':>5}{'d':>5}{'L':>3}{'Hp':>6}{'P':>10}{'saved':>9}{'A':>8}{'ratio':>7}")
+for cfg in MULTI:
+    try:
+        peak, wb, gb, formula, saved, P = act_run(use_ckpt=False, **cfg)
+    except RuntimeError as e:
+        print("  skip", cfg, "--", str(e).split('\n')[0][:70])
+        if DEV == 'cuda':
+            torch.cuda.empty_cache()
+        continue
+    print(f"{cfg['B']:>2}{cfg['T']:>5}{cfg['d']:>5}{cfg['layers']:>3}{cfg['Hp']:>6}"
+          f"{P:>10,}{saved/1e6:>9.1f}{formula/1e6:>8.1f}{saved/formula:>7.2f}")

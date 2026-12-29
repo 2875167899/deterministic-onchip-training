@@ -25,6 +25,21 @@ Activation (2-layer Transformer, B=4, T=512, d=256, nhead=4, H'=1024, vocab=4096
   checkpoint saves more than just the layer input, so the idealised figure is a lower bound.
 - peak CUDA memory: 225.9 MB (no ckpt) vs 175.4 MB (ckpt)
 
+Multi-config activation sweep (saved / formula A):
+
+| B | T | d | L | H' | saved (MB) | A (MB) | ratio |
+|---|---|---|---|---|---|---|---|
+| 2 | 256 | 128 | 1 | 512 | 7.9 | 3.4 | 2.31 |
+| 2 | 512 | 256 | 2 | 512 | 37.8 | 25.2 | 1.50 |
+| 4 | 512 | 256 | 2 | 1024 | 86.2 | 62.9 | 1.37 |
+| 4 | 512 | 256 | 2 | 2048 | 123.9 | 88.1 | 1.41 |
+| 2 | 1024 | 256 | 2 | 1024 | 86.2 | 79.7 | 1.08 |
+| 4 | 512 | 256 | 4 | 1024 | 163.9 | 125.8 | 1.30 |
+| 2 | 512 | 512 | 2 | 2048 | 109.2 | 62.9 | 1.74 |
+
+Across the seven configurations the ratio ranges from 1.08 to 2.31 (median 1.41): the
+formula is a lower bound, not a tight predictor.
+
 Interpretation: the 16 bytes/parameter total matches; the decomposition differs by
 precision/implementation (fp32: 4/4/8 vs the 2/2/12 mixed-precision convention). The
 activation formula is within ~1.4x of PyTorch's saved tensors on this small Transformer.
