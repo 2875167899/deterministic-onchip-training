@@ -591,7 +591,7 @@ Among the eleven configurations, at 1024 chips the largest trainable
  dense model is 1.74B with Full + Adam, 3.10B with Full + 8-bit Adam or
  Full + ZeRO-1, 6.74B with Full + ZeRO-3, 13.02B with LoRA, and 65.28B with
  LoRA + ZeRO-3 (with or without int8) (Fig. 8). These are grid-limited: a
- continuous interpolation between configurations gives 2.32B and 19.58B for
+ continuous interpolation between configurations gives 2.32B and 19.55B for
  the Full + Adam and Full + ZeRO-3 + Adafactor cases (Appendix D). An absolute ceiling exists only when parameter sharding is
 disallowed: then the per-chip training state alone (16P for Adam)
 requires $16P/(L\,\mathrm{tp}_{\max})$, which for 6.74B is 421 MB
@@ -1163,7 +1163,7 @@ configurations described in Section IV; the grid is not continuous. To
 measure the effect we linearly interpolated $(L,H,H',N_h)$ between adjacent
 configurations (101 samples per interval) and re-ran the fit test at 1024
 chips. For Full + Adam the largest fitting model is 2.32B (vs 1.74B on the
-grid); for Full + ZeRO-3 + Adafactor it is 19.58B (vs 13.02B); for
+grid); for Full + ZeRO-3 + Adafactor it is 19.55B (vs 13.02B); for
 LoRA + ZeRO-3 it stays at the top of the grid, 65.28B. The interpolated
 values depend on the chosen family and are not uniquely defined; we
 therefore keep the eleven-configuration grid as the primary results and
